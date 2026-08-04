@@ -1,0 +1,42 @@
+rust/util/Cargo.toml
+  s_41f3013a08b387::t_345c6ba04d022a 11-13
+rust/util/tests/all/phase_timing.rs
+  s_b1cd3a1471364e::t_b633cd8a2459a8 213,215,219,222
+  s_41f3013a08b387::t_ff12b3287aac35 161
+  s_41f3013a08b387::t_f2501bf139913e 129-130
+  s_41f3013a08b387::t_0d11d77fbdbeec 1-15,17-67,100-128,131-151,153-160,162-178,180-207,223
+  s_b1cd3a1471364e::t_14277b049d7457 16,68-99,152,208-212,214,216-218,220-221
+  s_41f3013a08b387::t_b0ca1b4d4b7352 179
+rust/util/src/phase_timing.rs
+  s_41f3013a08b387::t_7a3c8e20c16d78 1-17,20-26,29-31,34-53,55,91-108,111-113,124-131,134-138,143-144,146-154,156-160,170-175,197,199-206,223-233,247-283
+  s_b1cd3a1471364e::t_37fb26b2a585e5 18-19,27-28,32-33,54,56-90,109-110,114-123,132-133,139-142,145,155,161-169,176-177,180-185,187-188,191-196,198,207-222,234-246
+  s_b1cd3a1471364e::t_a0f55ec2f88059 178-179,186,189-190
+rust/util/tests/all/mod.rs
+  s_41f3013a08b387::t_b93ca17ccea85d 16
+rust/util/src/lib.rs
+  s_41f3013a08b387::t_9456f27f3dd2d9 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "5a1d676b8abc2a319967f506d561b4baaf5db23e",
+  "prompts": {},
+  "sessions": {
+    "s_41f3013a08b387": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_033e871e0ffecLnyqHsfQi5Mnm",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_b1cd3a1471364e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0342387dbffeK2lDB45wk6OKf5",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

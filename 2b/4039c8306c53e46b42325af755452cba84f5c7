@@ -1,0 +1,151 @@
+rust/applications/mdoc_zk/runtime/benches/statement_cost.rs
+  s_b1cd3a1471364e::t_2d9f0d46c46ee1 258,433-438,544,561,655
+analysis/optimizations.md
+  s_b1cd3a1471364e::t_7dd66270fc0c1c 180-187,193-205
+  s_8136f5d48ea974::t_ee3c6de85c0892 3
+  s_b1cd3a1471364e::t_30edb13a2afd46 188-192
+  s_b1cd3a1471364e::t_5656a0dfec8df7 1-2,4-26,30-32,34-53,55-62,65-83,87-115,119-179
+  s_b1cd3a1471364e::t_95c374db6cf32f 27-29,33,54,63-64,84-86,116-118
+rust/core/proto/src/lib.rs
+  s_454d825e83a607::t_4c3bdbec256c89 37-39
+rust/runtime/sumcheck/src/eq.rs
+  s_b1cd3a1471364e::t_0759af51c32146 179,191
+  s_b1cd3a1471364e::t_1196b53317e55e 135-136
+  s_b1cd3a1471364e::t_fc817ba70b9fa0 15-16,19-20,86-134,137-142,176-178,180-190,192-199
+rust/runtime/zk/src/lib.rs
+  s_ef79d1cabb55b0::t_84b03fc6c57477 24
+rust/core/proto/src/circuit.rs
+  s_454d825e83a607::t_c448b1522fd68b 22-24
+rust/runtime/ligero/src/lib.rs
+  s_ef79d1cabb55b0::t_ea1715542c3831 27-30
+rust/runtime/ligero/tests/ligero.rs
+  s_ef79d1cabb55b0::t_bbca9c2406f324 303-324
+  s_dbd37ed2c03313::t_623836f53c481c 786
+  s_ef79d1cabb55b0::t_216328492cee63 24
+  s_ef79d1cabb55b0::t_ab747b070a6363 619-671,673-732
+  s_ef79d1cabb55b0::t_81e17e38cbc747 19-20
+  s_b1cd3a1471364e::t_023b8a91a8a3db 834
+  s_dbd37ed2c03313::t_57b0b415c3647b 733-785,787-833,835-852
+  s_d6ab03e425dab3::t_7036b505c2b48d 853-980
+  s_ef79d1cabb55b0::t_a7a19000f58de8 672
+  s_dbd37ed2c03313::t_29c5cf02be85d1 166,178-181
+  s_dbd37ed2c03313::t_b9008d2dc2044d 325
+rust/runtime/zk/tests/zk.rs
+  s_d6ab03e425dab3::t_6eb358a35cc1ac 261-301,306-308,312-313,315,317,320-321,323-326,330-340
+  s_b1cd3a1471364e::t_3477557823221f 259
+  s_d6ab03e425dab3::t_d025e4685e0aa7 302-305,309-311,314,316,318-319,322,327-329
+  s_ef79d1cabb55b0::t_569ef4ba0e5e11 226-258,260
+rust/applications/mdoc_zk/runtime/src/verifier.rs
+  s_ef79d1cabb55b0::t_a08e7fe1d38822 166-167
+  s_ef79d1cabb55b0::t_d7504df6bd8dfa 194-195
+  s_ef79d1cabb55b0::t_3e6abf87e0f36f 21
+  s_ef79d1cabb55b0::t_703bfc5660f886 105,108-109,112-122
+  s_ef79d1cabb55b0::t_d55af5609e9819 140,143
+rust/core/proto/src/layer.rs
+  s_b1cd3a1471364e::t_2fd5a100f3c1d0 318
+  s_454d825e83a607::t_d0765c80656e60 15
+  s_b1cd3a1471364e::t_f03cd8e353d26b 498-519,525-526,529-539,543-551
+  s_b1cd3a1471364e::t_0797f466f833f7 520-524,528,540-542
+  s_b1cd3a1471364e::t_b9f1af082ce15e 527
+  s_454d825e83a607::t_bd1f6014100aa7 360-367,370
+  s_454d825e83a607::t_9ff87c015f3d1d 293-317,319-359,368-369,371-393
+  s_454d825e83a607::t_7fbc63ee46a388 65-98,106-107,125
+rust/runtime/zk/src/verifier.rs
+  s_ef79d1cabb55b0::t_e0b2a24cc8de6e 240,242-273,277-313,318-322,329-368,370-395
+  s_b1cd3a1471364e::t_650ee29f53e3c6 241
+  s_b1cd3a1471364e::t_88862efa0bce06 274-276
+  s_b1cd3a1471364e::t_ff10b3a365edae 369
+  s_dbd37ed2c03313::t_1640c0f1c865ba 314-317,323-328
+rust/applications/mdoc_zk/runtime/src/statement_bench.rs
+  s_ef79d1cabb55b0::t_5e8754a3df2439 39
+  s_b1cd3a1471364e::t_2d9f0d46c46ee1 499,539,542,591
+  s_ef79d1cabb55b0::t_b54e5b0562c880 538,540-541,543-545,564,568,579-580,585-586
+rust/runtime/zk/src/symbolic_sumcheck_verifier.rs
+  s_b1cd3a1471364e::t_2d93899a251d8d 188
+  s_b1cd3a1471364e::t_6d1c7e8349194b 71,98,189-194,196-237,244,295,319-369,398-411,420,426,429
+  s_b1cd3a1471364e::t_128e293e6d1c81 195
+  s_b1cd3a1471364e::t_dafdd92823d4c1 412-414,417-419
+  s_b1cd3a1471364e::t_c583c6b81be2cf 421-425
+  s_b1cd3a1471364e::t_1988241ca7f5d6 427-428
+rust/runtime/ligero/src/verifier.rs
+  s_dbd37ed2c03313::t_b8ebf200dca95e 15-16
+  s_dbd37ed2c03313::t_3cd009379c48a8 539,599-780,786,789-793,795-797
+  s_dbd37ed2c03313::t_c81e2e8b8e566b 781-785,787-788
+  s_dbd37ed2c03313::t_b429a894bb0bfc 794
+  s_b1cd3a1471364e::t_599cd1e3879357 483,489,511-514,516
+  s_dbd37ed2c03313::t_7f5a6c9b42112f 418-420,461-482,484-485,490-510,515,517-537
+  s_ef79d1cabb55b0::t_840b73f6787c6a 25-28,50-53,70-73,75-87,90-94,97-117,119-126,130-131,134-136,139-148,153-156,158,162,174,206,210,218-295,297,299-340,345,350,388,394,413,424-425,431-432,444,458-459,543,549,594
+  s_b1cd3a1471364e::t_fe52d036922d85 133
+  s_dbd37ed2c03313::t_099072942a0acb 137-138,149-152,194-201
+  s_ef79d1cabb55b0::t_b911aa3ec38400 74
+  s_ef79d1cabb55b0::t_25d04043a3baf3 157
+  s_dbd37ed2c03313::t_18be07f81eb3bf 538
+rust/runtime/ligero/src/param.rs
+  s_ef79d1cabb55b0::t_ed89899284881a 248,250
+  s_ef79d1cabb55b0::t_ee8ca263839dc7 236-247,249,251-258
+  s_ef79d1cabb55b0::t_6b293fbbf869e0 259-261
+analysis/data/rust_statement_cost.json
+  s_b1cd3a1471364e::t_f78f4f081737db 105-106,108-112,115-118,122-143,146-167,172-173,176-192,194-195
+rust/runtime/sumcheck/src/hquad.rs
+  s_b1cd3a1471364e::t_98ab5ae7acd8f2 15-16,22,91-142,144-148,150-153,155-162,164-191,245-282
+  s_b1cd3a1471364e::t_f830b1a960e781 143
+  s_b1cd3a1471364e::t_1196b53317e55e 309-310
+  s_b1cd3a1471364e::t_5d4dc497902724 283-308,311-328
+  s_b1cd3a1471364e::t_2fd5a100f3c1d0 149,154,163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "2b4039c8306c53e46b42325af755452cba84f5c7",
+  "prompts": {},
+  "sessions": {
+    "s_454d825e83a607": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_02df40d64ffeiQ8PDO6uM1mUsU",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_8136f5d48ea974": {
+      "agent_id": {
+        "tool": "windsurf",
+        "id": "65bb711d-f594-4caf-9e1a-59b0cf72d2e3",
+        "model": "Claude Sonnet 5 Medium"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_b1cd3a1471364e": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0342387dbffeK2lDB45wk6OKf5",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_d6ab03e425dab3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_02dc58f3dffe6cokJ6EinuqUrR",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_dbd37ed2c03313": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_02e1f27f7ffe6OcWGK7i1GUP04",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_ef79d1cabb55b0": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_02e4a76f6ffeuBuYwJmXOwujDI",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+rust/runtime/sumcheck/src/hquad.rs
+  s_acacb4a757c2dd::t_5500d40e9c715e 21-22,248-483
+  s_acacb4a757c2dd::t_25406bce4fd41e 605-624,628-629,667-668
+  s_acacb4a757c2dd::t_593fbaceac9949 527,531,567-604,625-627,630-666,669-691
+  s_acacb4a757c2dd::t_ec39539b7fcf80 484
+rust/applications/mdoc_zk/runtime/benches/statement_cost.rs
+  s_acacb4a757c2dd::t_d4ef10ee227d37 18-20
+  s_acacb4a757c2dd::t_b0a4664664a0dd 21
+analysis/data/rust_statement_cost.json
+  s_acacb4a757c2dd::t_e5631701f6a1be 105-106,108-112,115-118,128-129
+analysis/optimizations.md
+  s_acacb4a757c2dd::t_44b3e145e9c365 36-38
+  s_acacb4a757c2dd::t_9fb98405dc4f1f 114-117,121-123,128-129,138-140,147-152
+  s_acacb4a757c2dd::t_989652085af5c7 13,27-29,33,39,58
+  s_acacb4a757c2dd::t_19e600ae099404 176-177,179-180,184,188,191-192,210-211,214-217
+  s_acacb4a757c2dd::t_047953c4d927ec 153
+rust/applications/mdoc_zk/runtime/Cargo.toml
+  s_acacb4a757c2dd::t_d4ef10ee227d37 77
+rust/runtime/zk/src/symbolic_sumcheck_verifier.rs
+  s_acacb4a757c2dd::t_5500d40e9c715e 411,419-422,425
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "89aae26e5cea256ffe43dd919ca3f879cf2c85b2",
+  "prompts": {},
+  "sessions": {
+    "s_acacb4a757c2dd": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_02d689c4cffe4pIlZo17Q8ht8L",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

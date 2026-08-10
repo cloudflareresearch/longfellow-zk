@@ -1,0 +1,94 @@
+rust/applications/ukey_com_zk/circuits/tests/predicate.rs
+  s_77c2db5027492b::t_054d1f40d1e3c5 1,112,131,142,164,214
+rust/applications/ukey_com_zk/runtime/src/parser.rs
+  s_77c2db5027492b::t_bd00902efee961 549,560,573,576
+  s_77c2db5027492b::t_847cf4420c3b7c 196,203,208,210,214,223,268,307,344,418,426
+  s_77c2db5027492b::t_7ba23bd7567708 1-2,4-6,10,13,16
+rust/applications/ukey_com_zk/runtime/src/prover.rs
+  s_77c2db5027492b::t_7ed7506306f330 38
+  s_77c2db5027492b::t_83f5fbb0362658 55-56,58,135,205-206
+  s_77c2db5027492b::t_740019a73c7efe 36,247
+  s_77c2db5027492b::t_4dcf442bd20c6d 117-120
+  s_77c2db5027492b::t_2803b627880624 1-2,22,25-27,73,98
+rust/applications/ukey_com_zk/runtime/tests/protocol.rs
+  s_77c2db5027492b::t_00d2fcab7b3d8d 1,26,62,134,181,232,462,661
+  s_77c2db5027492b::t_83f5fbb0362658 209-210,561-563
+rust/applications/ukey_com_zk/README.md
+  s_77c2db5027492b::t_6cefd3ff9645f8 3-5,13
+  s_77c2db5027492b::t_b4c0b1a964922f 7-11,14,18-19,26-28,47,51-52
+  s_77c2db5027492b::t_fdafbf2983770d 40,62
+  s_77c2db5027492b::t_97ab7de90937b2 67,75,77,80,82,84-87,89-91,93,95-97
+  s_77c2db5027492b::t_ca34a80772e362 78-79
+  s_77c2db5027492b::t_d6428c05ac7a4f 57,59,61,65,69,71-73
+  s_77c2db5027492b::t_a8b61c437be4f7 34-36
+  s_77c2db5027492b::t_a76c826426a779 38-39
+  s_77c2db5027492b::t_111ae51224f13c 49
+  s_77c2db5027492b::t_fc2da2e78a000a 63
+  s_77c2db5027492b::t_18dcc0a22deba5 6
+  s_77c2db5027492b::t_d579a228c5c482 37,41,48,54-55
+  s_77c2db5027492b::t_4d78c266907a03 12
+  s_77c2db5027492b::t_df1de9f31c0566 29
+  s_77c2db5027492b::t_e680d770d12fc2 45-46
+  s_77c2db5027492b::t_e2aea3627c0e9a 60
+  s_77c2db5027492b::t_aa34296b6e0a28 64
+  s_77c2db5027492b::t_ccb211eec164ff 70
+rust/applications/ukey_com_zk/runtime/tests/parser.rs
+  s_77c2db5027492b::t_00d2fcab7b3d8d 1,68,84-87,249
+rust/applications/ukey_com_zk/circuits/src/constants.rs
+  s_77c2db5027492b::t_7ed7506306f330 43
+  s_77c2db5027492b::t_f558fee9c372d9 49
+rust/applications/ukey_com_zk/circuits/src/predicate.rs
+  s_77c2db5027492b::t_5b046ad1668490 274,300,306,321,334-337,414,427-428
+  s_77c2db5027492b::t_7ed7506306f330 32
+  s_77c2db5027492b::t_83f5fbb0362658 521-522,579,581,585,749,787,791,844-845,849
+  s_77c2db5027492b::t_de2e6c0c3a0bad 50,75
+  s_77c2db5027492b::t_99cef958abe908 509
+  s_77c2db5027492b::t_9c242eda88de51 567,578,591,603,613,635,673,687,704,707,771
+  s_77c2db5027492b::t_23df198a214f8b 472,480,483,486-487,508,512,518,520,528,530,532
+  s_77c2db5027492b::t_da6a79afcb2d3f 1-4,6-7,35,43,45,47,51,54,58,60,62,67,71,108-109,123-125,164-165
+rust/applications/ukey_com_zk/circuits/src/signature.rs
+  s_77c2db5027492b::t_cff04fd2c499e5 176
+  s_77c2db5027492b::t_3466b971ff1f09 1-3,5-6,15,37,53,57,84
+  s_77c2db5027492b::t_3df5d0ea36155c 296,320,333,341-342,351-353,408-409,444,454,468,487
+  s_77c2db5027492b::t_1500603b109b38 36,40-45,51
+  s_77c2db5027492b::t_baa3ced2314a65 49
+  s_77c2db5027492b::t_99bb28eec52252 140-141,153,183-185,192-193,200,202,218
+  s_77c2db5027492b::t_e31a803b08dd7b 46
+rust/applications/ukey_com_zk/circuits/tests/signature.rs
+  s_77c2db5027492b::t_054d1f40d1e3c5 1,16,77,162,168,293
+rust/applications/ukey_com_zk/compile/src/lib.rs
+  s_77c2db5027492b::t_938d93864ae6e5 1-4,16-18,161,163,170,182,184,189,197,203-206,210
+  s_77c2db5027492b::t_cd78b17632b9ea 216-220,222-230,246-247,264
+  s_77c2db5027492b::t_7a7452ea3cc06f 176-178
+  s_77c2db5027492b::t_9100eea7421e0d 87-91,95-102,108-109,119-120
+  s_77c2db5027492b::t_32825222455330 19
+  s_77c2db5027492b::t_72e77972f03bf1 121-123
+  s_77c2db5027492b::t_0cc5f2ca6b5b8d 179
+rust/applications/ukey_com_zk/runtime/src/proof.rs
+  s_77c2db5027492b::t_34d385df6a958a 8-9
+rust/applications/ukey_com_zk/runtime/src/zk_spec.rs
+  s_77c2db5027492b::t_2803b627880624 1-2,53,80,107,114-115
+  s_77c2db5027492b::t_3a5f97624c5d3a 57-59
+rust/applications/ukey_com_zk/runtime/src/verifier.rs
+  s_77c2db5027492b::t_7ed7506306f330 28
+  s_77c2db5027492b::t_740019a73c7efe 114
+  s_77c2db5027492b::t_007cb9684e7958 1,21
+  s_77c2db5027492b::t_d2cc4c4b820d72 2
+  s_77c2db5027492b::t_2803b627880624 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "6e298620acc311cc5f705759b1bbed42f185ad90",
+  "prompts": {},
+  "sessions": {
+    "s_77c2db5027492b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0151b04b1ffeGTfLIj2IiSK0dh",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

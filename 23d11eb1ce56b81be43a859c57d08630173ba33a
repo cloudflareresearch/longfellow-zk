@@ -1,0 +1,43 @@
+rust/applications/ukey_com_zk/runtime/benches/ukey_com_prove.rs
+  s_77c2db5027492b::t_de75fc7e5a4bdf 1-37,39,41-58,63-68
+  s_77c2db5027492b::t_bc443d8e899990 38,40
+  s_77c2db5027492b::t_04f96937976382 59-62
+rust/applications/ukey_com_zk/runtime/Cargo.toml
+  s_77c2db5027492b::t_de75fc7e5a4bdf 27,29-40
+rust/.gitignore
+  s_77c2db5027492b::t_ae2397a3913414 3-5
+rust/applications/ukey_com_zk/runtime/benches/ukey_com_generate_artifact.rs
+  s_77c2db5027492b::t_04f96937976382 24-29,46-49
+  s_77c2db5027492b::t_de75fc7e5a4bdf 1-23,30-45,50-59
+rust/applications/ukey_com_zk/README.md
+  s_77c2db5027492b::t_32d5c41bf0983a 109-110
+  s_77c2db5027492b::t_de75fc7e5a4bdf 98-100,102-108,111
+  s_77c2db5027492b::t_7569a0c86f6a04 101
+rust/applications/ukey_com_zk/runtime/benches/ukey_com_verify.rs
+  s_77c2db5027492b::t_bc443d8e899990 37,39
+  s_77c2db5027492b::t_de75fc7e5a4bdf 1-36,38,40-51,56-57
+  s_77c2db5027492b::t_04f96937976382 52-55
+rust/applications/ukey_com_zk/runtime/benches/support/mod.rs
+  s_77c2db5027492b::t_cc9343311aa7e0 62,78,176-180,184-185,189-190,196-200
+  s_77c2db5027492b::t_bc443d8e899990 70,79,81,192,237-239,332,363-368,377-383
+  s_77c2db5027492b::t_b4a9815acd6d08 97-102
+  s_77c2db5027492b::t_4643853b727537 1-61,63-69,71-77,80,82-96,103-175,181-183,186-188,191,193-195,201-236,240-260,262-329,333-362,369-376,384-405
+  s_77c2db5027492b::t_04f96937976382 261
+  s_77c2db5027492b::t_5f219299890bfc 330-331
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "23d11eb1ce56b81be43a859c57d08630173ba33a",
+  "prompts": {},
+  "sessions": {
+    "s_77c2db5027492b": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0151b04b1ffeGTfLIj2IiSK0dh",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

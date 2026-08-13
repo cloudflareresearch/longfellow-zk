@@ -1,0 +1,31 @@
+rust/applications/mdoc_zk/circuits/tests/all/mod.rs
+  s_3ed5e12f3a6fcc::t_02bd554fc34070 23
+rust/applications/mdoc_zk/circuits/src/cbor/parse.rs
+  s_3ed5e12f3a6fcc::t_02bd554fc34070 42-51,85-93,116,137-144,146-147,152-162,164-166,172-175,201,203,216,284-404
+rust/applications/mdoc_zk/circuits/tests/all/mdoc_parse_hardening.rs
+  s_3ed5e12f3a6fcc::t_02bd554fc34070 1-84
+rust/applications/mdoc_zk/circuits/src/cbor/mdoc.rs
+  s_3ed5e12f3a6fcc::t_02bd554fc34070 29-36,101-104,131-134,151-157,751-752,755,814-848,913-938,959-1186
+rust/applications/mdoc_zk/runtime/src/prover.rs
+  s_3ed5e12f3a6fcc::t_02bd554fc34070 109
+rust/applications/mdoc_zk/runtime/src/utils.rs
+  s_3ed5e12f3a6fcc::t_02bd554fc34070 129-133
+rust/applications/mdoc_zk/circuits/src/cbor/cbor_encode.rs
+  s_3ed5e12f3a6fcc::t_02bd554fc34070 25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "8de5ce1ac21b875a895efce124a1da7c56dd6486",
+  "prompts": {},
+  "sessions": {
+    "s_3ed5e12f3a6fcc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0052781e1ffeOp95Y35HwC1XLB",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

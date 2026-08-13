@@ -1,0 +1,38 @@
+rust/runtime/sumcheck/src/hquad.rs
+  s_8882488829ab63::t_a29290a4c8541f 146,149,174-175,192,370,376,400-401,419
+  s_8882488829ab63::t_705dc0bd6273b5 151-152,176-191,193-195,197-198,378-379,402-418,420-422,424-425
+  s_8882488829ab63::t_f0a80539c3f8ed 196,423
+  s_8882488829ab63::t_911dd49b3ea91d 462-463,476-477,490,494,509,513,517,531
+rust/runtime/sumcheck/src/eq.rs
+  s_8882488829ab63::t_f0a80539c3f8ed 243
+  s_8882488829ab63::t_911dd49b3ea91d 86-87,89-123,217,237-242,244-246
+  s_8882488829ab63::t_285bd72d4919ed 88
+  s_8882488829ab63::t_61c35467e774c0 247-248
+rust/runtime/ligero/src/common.rs
+  s_8882488829ab63::t_1eefafa3c0e299 101
+  s_8882488829ab63::t_a9e943ff7ffa55 102
+rust/runtime/ligero/src/verifier.rs
+  s_8882488829ab63::t_8a83637cdde4d0 685
+  s_8882488829ab63::t_860ee2db094bc2 688,713-714,732
+  s_8882488829ab63::t_fdc033dbb235d2 656
+  s_8882488829ab63::t_741cfeb3d296e9 657-658
+  s_8882488829ab63::t_f0a80539c3f8ed 736
+  s_8882488829ab63::t_2bbbe66630aa29 696
+  s_8882488829ab63::t_a9e943ff7ffa55 655,659,690-691,715-731,733-735,737-738
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "9bf05dc2cc61f6c3a666a1887c43aae5534253c0",
+  "prompts": {},
+  "sessions": {
+    "s_8882488829ab63": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0149661e6ffe96EYVWl8dxZFRV",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

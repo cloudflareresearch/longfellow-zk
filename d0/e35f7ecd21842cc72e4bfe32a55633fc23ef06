@@ -1,0 +1,67 @@
+rust/applications/ukey_com_zk/runtime/src/zk_spec.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-325
+rust/applications/ukey_com_zk/runtime/src/verifier.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-175
+rust/applications/ukey_com_zk/circuits/src/predicate.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-1052
+rust/applications/ukey_com_zk/runtime/src/parser.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-696
+rust/applications/ukey_com_zk/compile/Cargo.toml
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-20
+rust/applications/ukey_com_zk/circuits/tests/signature.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-370
+rust/applications/ukey_com_zk/runtime/Cargo.toml
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-26
+rust/applications/ukey_com_zk/circuits/Cargo.toml
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-34
+rust/applications/ukey_com_zk/circuits/tests/predicate.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-436
+rust/applications/ukey_com_zk/runtime/src/lib.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-18
+rust/Cargo.toml
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 39-41
+rust/circuits/sha256/src/circuit.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 33-46
+rust/.gitignore
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 3
+rust/applications/ukey_com_zk/circuits/src/lib.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-3
+rust/applications/ukey_com_zk/runtime/tests/protocol.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-744,748-761
+  s_3ed5e12f3a6fcc::t_be53378cdbaf03 745
+  s_3ed5e12f3a6fcc::t_dccbd173df46a4 746-747,762-799
+rust/applications/ukey_com_zk/compile/src/lib.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-253
+rust/applications/ukey_com_zk/runtime/src/proof.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-92
+rust/applications/ukey_com_zk/runtime/src/error.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-211
+rust/applications/ukey_com_zk/circuits/src/signature.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-612
+rust/applications/ukey_com_zk/runtime/tests/parser.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-293
+rust/applications/mdoc_zk/circuits/src/hash/circuit.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 38-49,147-153,269-274,399-405
+rust/applications/ukey_com_zk/README.md
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-268
+rust/applications/ukey_com_zk/circuits/src/constants.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-79
+rust/applications/ukey_com_zk/runtime/src/prover.rs
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 1-368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "d0e35f7ecd21842cc72e4bfe32a55633fc23ef06",
+  "prompts": {},
+  "sessions": {
+    "s_3ed5e12f3a6fcc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0052781e1ffeOp95Y35HwC1XLB",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

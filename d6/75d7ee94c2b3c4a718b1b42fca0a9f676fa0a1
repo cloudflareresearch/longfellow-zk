@@ -1,0 +1,83 @@
+rust/applications/ukey_com_zk/runtime/tests/protocol.rs
+  s_8882488829ab63::t_623d3419387657 254-255,283
+  s_96f2478b153295::t_e3521b2c7dc537 256-282,284-291
+rust/applications/ukey_com_zk/runtime/src/error.rs
+  s_8882488829ab63::t_97911254456770 45,53-54
+rust/applications/ukey_com_zk/circuits/src/predicate.rs
+  s_8882488829ab63::t_91ce31b3bc0d9e 180
+  s_96f2478b153295::t_b1125ffd1c3df2 387-388
+  s_96f2478b153295::t_6c266c2d7aeb13 181-182
+  s_96f2478b153295::t_a8bc603ae12e6d 827
+  s_8882488829ab63::t_a6e1b3fe7bbff3 812,828,895,910,921,932,943
+  s_96f2478b153295::t_32e51b390bf26f 218,223-237
+  s_96f2478b153295::t_29160a94d97643 469
+  s_8882488829ab63::t_e11fd20001d545 185
+  s_96f2478b153295::t_66ac8d73e8412f 314-315
+  s_96f2478b153295::t_0bb7f6ed495293 309-313,316
+  s_96f2478b153295::t_d4fc59478523ae 348-358,360-372,374-383,385-386,389-393,395,398,402,437,439-440,464
+  s_8882488829ab63::t_623d3419387657 822-826,835,847
+  s_8882488829ab63::t_fa795507a3560a 757
+  s_8882488829ab63::t_18c1212822240b 821
+  s_96f2478b153295::t_6fa702bd61f06b 438
+  s_96f2478b153295::t_6f4c72ef38c301 394,836-840,848-852,864-868,884-894,896-909,911-920,922-929
+  s_8882488829ab63::t_7a1e6653bac44a 217,308,347,359,373,384,397
+  s_96f2478b153295::t_6b5b4a4c7a668f 113
+rust/applications/ukey_com_zk/runtime/src/prover.rs
+  s_8882488829ab63::t_623d3419387657 231-235
+rust/applications/ukey_com_zk/compile/src/lib.rs
+  s_96f2478b153295::t_30d33b24e3436c 12
+  s_96f2478b153295::t_00c4f0a0bed9d4 318
+  s_96f2478b153295::t_19c9ec27afdaa0 265,267-283,285-289,293-317
+  s_8882488829ab63::t_3cfff9dfbefb60 128
+  s_8882488829ab63::t_0ced4fc4b6ca16 112
+  s_96f2478b153295::t_da70cf34440c56 53-55,69-70
+  s_96f2478b153295::t_dba49124f504ea 266
+  s_8882488829ab63::t_947aa4d21501d2 119
+  s_96f2478b153295::t_d18c9a5fabc172 120-123,129,132
+  s_96f2478b153295::t_6cd8383f081d86 284
+  s_96f2478b153295::t_02161099929a40 290-292
+rust/applications/ukey_com_zk/compile/Cargo.toml
+  s_96f2478b153295::t_3ebf42e583098f 21-26
+rust/applications/ukey_com_zk/circuits/Cargo.toml
+  s_96f2478b153295::t_f0b9bf8c9e84bf 21-23
+rust/applications/ukey_com_zk/circuits/tests/predicate.rs
+  s_96f2478b153295::t_2de150a270a654 220-225,231,236
+  s_96f2478b153295::t_265b7438313a2d 413-436
+  s_96f2478b153295::t_fc4710eefa0f05 45-50
+  s_96f2478b153295::t_05cda66e154ab8 412
+rust/applications/ukey_com_zk/README.md
+  s_8882488829ab63::t_34bb2fde3b2b52 38-40
+  s_96f2478b153295::t_cd9381c05fa775 110-115
+  s_96f2478b153295::t_e8cceafab9722e 76-86,88
+  s_8882488829ab63::t_7a90103b8499c0 87
+rust/applications/ukey_com_zk/runtime/src/zk_spec.rs
+  s_96f2478b153295::t_a500dfd5d4a218 61-63,70
+  s_8882488829ab63::t_623d3419387657 201-202
+  s_8882488829ab63::t_150107ee36165e 13,15,17
+  s_8882488829ab63::t_97911254456770 52,261,264,285
+  s_8882488829ab63::t_565b518385afd5 56-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "d675d7ee94c2b3c4a718b1b42fca0a9f676fa0a1",
+  "prompts": {},
+  "sessions": {
+    "s_8882488829ab63": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0149661e6ffe96EYVWl8dxZFRV",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": null
+    },
+    "s_96f2478b153295": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_00e94d2d6ffec6k7jfaQRZBVcH",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

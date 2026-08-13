@@ -1,0 +1,41 @@
+rust/runtime/ligero/tests/ligero.rs
+  s_96f2478b153295::t_9264ee7db58de5 1175-1178
+  s_8882488829ab63::t_5bc28f5204f826 1148-1149
+  s_8882488829ab63::t_48745da2555018 1160
+  s_96f2478b153295::t_e178b5ddd8c4d1 24-27
+  s_8882488829ab63::t_4a060bd6a36875 1194,1205,1224,1244-1245,1270
+  s_8882488829ab63::t_623d3419387657 14-17
+  s_96f2478b153295::t_a58fd0c9ee4faa 1147,1150-1159,1161-1174,1179-1193,1195-1204,1206-1208,1210-1223,1225-1243,1246-1269,1272-1274
+  s_96f2478b153295::t_22f218564713a5 1209
+rust/runtime/ligero/src/geometry.rs
+  s_8882488829ab63::t_b732d83f585ccc 146-147
+  s_96f2478b153295::t_2f42f11b96ddab 157
+  s_96f2478b153295::t_b4e6faf4d4fcbc 110,113-118,121,124-145,148-156,158-198
+  s_8882488829ab63::t_367782d897752b 111-112,119-120,122-123
+rust/runtime/ligero/src/lib.rs
+  s_96f2478b153295::t_6dbf792ee78685 26-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "83491cd188dd07fe77a9021b93341ed2b4ee8d5d",
+  "prompts": {},
+  "sessions": {
+    "s_8882488829ab63": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0149661e6ffe96EYVWl8dxZFRV",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_96f2478b153295": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_00e94d2d6ffec6k7jfaQRZBVcH",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

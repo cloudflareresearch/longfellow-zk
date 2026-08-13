@@ -1,0 +1,37 @@
+rust/applications/mdoc_zk/compile/src/generate_hash.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 19,67,105-106,112-113
+rust/applications/mdoc_zk/circuits/tests/all/hash_eval.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 427-428
+rust/applications/mdoc_zk/runtime/src/provider.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 59-68,70-72
+rust/applications/ukey_com_zk/runtime/tests/protocol.rs
+  s_3ed5e12f3a6fcc::t_0ea64aa2688802 696-700
+rust/compile/logic/src/scope.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 301-304
+rust/applications/mdoc_zk/runtime/tests/all/current_zk.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 28-37,41,43-50
+rust/applications/mdoc_zk/compile/src/generate_sig.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 19,32-34,56,79-80,86-87
+rust/applications/mdoc_zk/runtime/src/zk_spec.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 23-32,62-63,74-75,86-87,98-99,111-112,123-124,135-136,147-148,160-161,172-173,184-185,196-197,213-214,225-226,237-238,249-250,283
+rust/runtime/proto/tests/proto.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 422-423
+rust/applications/mdoc_zk/compile/src/lib.rs
+  s_3ed5e12f3a6fcc::t_566f85817e8f58 32-37,40-41,52-53,74-77,92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "e3e93bbee7e8a605d1ced3b3e127833fd9a247c3",
+  "prompts": {},
+  "sessions": {
+    "s_3ed5e12f3a6fcc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0052781e1ffeOp95Y35HwC1XLB",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+rust/README.md
+  s_3ed5e12f3a6fcc::t_1c30cf774e5d74 80,83
+rust/analysis/analysis.md
+  s_3ed5e12f3a6fcc::t_1c30cf774e5d74 183-188
+rust/applications/mdoc_zk/runtime/benches/statement_cost.rs
+  s_3ed5e12f3a6fcc::t_1c30cf774e5d74 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "f19a05e02484ddadd2a459b1a70271041305ab4c",
+  "prompts": {},
+  "sessions": {
+    "s_3ed5e12f3a6fcc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0052781e1ffeOp95Y35HwC1XLB",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

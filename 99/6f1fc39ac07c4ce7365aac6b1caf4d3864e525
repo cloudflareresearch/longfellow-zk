@@ -1,0 +1,214 @@
+rust/applications/ukey_com_zk/compile/src/lib.rs
+  s_e2f116a8ca71f1::t_0b990868596bdb 200-201
+  s_e2f116a8ca71f1::t_0535d3d2c91dba 65-67
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_e2f116a8ca71f1::t_e792544cfcb2c0 13-15
+  s_e2f116a8ca71f1::t_e8b52f18f9e0e5 293,295
+rust/applications/ukey_com_zk/runtime/src/verifier.rs
+  s_3ed5e12f3a6fcc::t_cf06f1d4a74856 51-52,89-90
+  s_e2f116a8ca71f1::t_8a322467d022b4 80-81
+  s_3ed5e12f3a6fcc::t_37589b23e7bcc5 48-50
+  s_e2f116a8ca71f1::t_b2a789be6aab2b 36,40-41
+  s_3ed5e12f3a6fcc::t_debff51b8246c4 129,134
+  s_e2f116a8ca71f1::t_21f54eafde6608 62-63
+  s_e2f116a8ca71f1::t_9fdd325194683d 141
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+rust/runtime/ligero/src/geometry.rs
+  s_30bb128947dd42::t_bdab6cb81e27c5 111-113
+  s_30bb128947dd42::t_0cfcf0b7a34d69 120-122
+analysis/data/rust_statement_cost.json
+  s_3ed5e12f3a6fcc::t_06e34c6618de49 27,29,44,46,61,63,78,80,128
+rust/runtime/ligero/tests/ligero.rs
+  s_30bb128947dd42::t_f7855d881b30f2 825-826,831-848
+  s_30bb128947dd42::t_922fe6ee371193 736-738,740,759,762
+  s_30bb128947dd42::t_cceb5eaa3b449e 852-854,856,875-876,879-880
+  s_30bb128947dd42::t_1c3b7476b57fa0 945-946,967
+analysis/proof_size_breakdown.py
+  s_3ed5e12f3a6fcc::t_6c9b0734a8bacb 2-13
+rust/runtime/zk/src/verifier.rs
+  s_30bb128947dd42::t_4676d8f3438821 312,315-316
+  s_30bb128947dd42::t_3a9998c5626f50 313
+rust/applications/ukey_com_zk/runtime/tests/parser.rs
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+rust/applications/ukey_com_zk/circuits/src/lib.rs
+  s_3ed5e12f3a6fcc::t_6c9b0734a8bacb 1-12
+rust/applications/ukey_com_zk/circuits/src/signature.rs
+  s_e2f116a8ca71f1::t_85ab92931605b7 59
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_3ed5e12f3a6fcc::t_8817976bbff432 107,109,205-206,333
+  s_3ed5e12f3a6fcc::t_73893575e91d6b 372-373,377,379-381,384,392,398-399
+  s_e2f116a8ca71f1::t_4393935bc9e953 13-16
+  s_3ed5e12f3a6fcc::t_cc2908c471d4ea 51-52,60-61,111,113,116,118,127,129,132,134,154,162-163,169-170,176-177,209,251-252,279-280,334,490-491
+rust/applications/mdoc_zk/runtime/benches/statement_cost.rs
+  s_3ed5e12f3a6fcc::t_06e34c6618de49 102,104-109,266,438-439,486,488,490,494,496,498,547,564,658
+  s_3ed5e12f3a6fcc::t_71731469d6dafe 403
+analysis/proving_cost_breakdown.py
+  s_3ed5e12f3a6fcc::t_06e34c6618de49 87-89,160-161,164-165
+  s_3ed5e12f3a6fcc::t_6c9b0734a8bacb 2-13
+rust/runtime/ligero/src/common.rs
+  s_30bb128947dd42::t_3a24523efdf639 101-102
+rust/applications/mdoc_zk/runtime/tests/all/statement_bench.rs
+  s_3ed5e12f3a6fcc::t_06e34c6618de49 51,58
+rust/applications/ukey_com_zk/runtime/src/lib.rs
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+rust/applications/ukey_com_zk/runtime/tests/protocol.rs
+  s_e2f116a8ca71f1::t_1f9573d3b4a1d4 542,544,546,548,556,558,560,562,570,572-573,579,584,586-587,598,600-601
+  s_e2f116a8ca71f1::t_6dbbc4b74e3fd0 282,284,286
+  s_e2f116a8ca71f1::t_546862b6aff084 233
+  s_e2f116a8ca71f1::t_5cef134d16b7a2 311
+  s_e2f116a8ca71f1::t_dbdf2fadf3cb52 195,207,210,212,215
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_e2f116a8ca71f1::t_bc82fcec7cb905 184,188-189
+  s_3ed5e12f3a6fcc::t_61a60451031d07 200,204-205,223-226,236-237,394,398-399,405,412-415,439-442,466-469,491-506,524,527-530
+rust/applications/mdoc_zk/runtime/src/statement_bench.rs
+  s_3ed5e12f3a6fcc::t_71731469d6dafe 803,849
+  s_3ed5e12f3a6fcc::t_06e34c6618de49 499,503,539,542,591,768,770,811,825,832,856,870,877
+rust/applications/ukey_com_zk/runtime/src/error.rs
+  s_e2f116a8ca71f1::t_a1c3141902c015 108-115
+  s_e2f116a8ca71f1::t_baa2c0d4bf9b6d 206-208,211
+  s_e2f116a8ca71f1::t_b697d525a3d2a8 13-15
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_3ed5e12f3a6fcc::t_cc2908c471d4ea 131,134,160-161
+  s_3ed5e12f3a6fcc::t_8817976bbff432 130,132,136,162
+  s_e2f116a8ca71f1::t_5da658cbb61856 188-189,195
+  s_e2f116a8ca71f1::t_fb38d9fec1c71d 146-147,149-153
+rust/applications/ukey_com_zk/runtime/src/parser.rs
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_e2f116a8ca71f1::t_06b28491b4e6b9 567-569
+rust/applications/ukey_com_zk/circuits/tests/signature.rs
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_3ed5e12f3a6fcc::t_61a60451031d07 110,118-119,126,142-143,151-154,256,273-276
+analysis/verifier_cost_breakdown.py
+  s_3ed5e12f3a6fcc::t_6c9b0734a8bacb 2-13
+  s_3ed5e12f3a6fcc::t_06e34c6618de49 79-81,155-156,159-160
+rust/applications/ukey_com_zk/runtime/src/prover.rs
+  s_3ed5e12f3a6fcc::t_800b7b725c6b9a 54-55
+  s_3ed5e12f3a6fcc::t_3cb8f7590179c3 70-72
+  s_e2f116a8ca71f1::t_a32d0a2e1a8312 41,43-44,49-50
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_77c2db5027492b::t_4dcf442bd20c6d 129
+  s_3ed5e12f3a6fcc::t_8720a90289d385 207
+  s_e2f116a8ca71f1::t_147573433392dd 215,217,219
+  s_3ed5e12f3a6fcc::t_737f18fb390f58 75
+  s_3ed5e12f3a6fcc::t_d45a308289d3b0 281
+  s_e2f116a8ca71f1::t_b4d30559da205c 291
+  s_3ed5e12f3a6fcc::t_cf06f1d4a74856 73-74,77-78,171-172,177-181,185-187,196,225
+  s_e2f116a8ca71f1::t_b6450a5b0534e6 135-142
+  s_77c2db5027492b::t_740019a73c7efe 259
+  s_e2f116a8ca71f1::t_f702d1188d9c7b 116
+  s_3ed5e12f3a6fcc::t_0d78f6d6cad23b 206
+rust/applications/ukey_com_zk/runtime/src/zk_spec.rs
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+rust/applications/ukey_com_zk/README.md
+  s_e2f116a8ca71f1::t_c4ee6fcf69d87b 65-70,75-79
+  s_e2f116a8ca71f1::t_9ae46d2dfc2b9b 29,37-39,44-45,50,53,56-57
+  s_e2f116a8ca71f1::t_37fd94b2eb2216 83-90
+  s_3ed5e12f3a6fcc::t_cfb29153dd1c69 41-43
+  s_e2f116a8ca71f1::t_981b31857f52f3 122,130-133
+  s_e2f116a8ca71f1::t_1421c99364202b 9-12
+  s_e2f116a8ca71f1::t_3d23bf56744264 30
+  s_e2f116a8ca71f1::t_327ba7d45af243 51-52
+rust/applications/ukey_com_zk/circuits/src/constants.rs
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_3ed5e12f3a6fcc::t_6553100a52085b 15,18-19,28,39,43
+rust/core/proto/src/layer.rs
+  s_30bb128947dd42::t_e728a309279db9 84
+  s_30bb128947dd42::t_a48623bc08491e 68-69,71-72
+  s_30bb128947dd42::t_13b23e663c98fb 353,361-362
+  s_30bb128947dd42::t_a565067d10bbd2 330-335
+  s_30bb128947dd42::t_4352c36f5f604d 289-291
+rust/runtime/ligero/src/verifier.rs
+  s_30bb128947dd42::t_5294d9911cfbb5 132-133
+  s_3ed5e12f3a6fcc::t_171e1f677cf9e1 51-52
+  s_3ed5e12f3a6fcc::t_42c1ea74b24018 274-276
+  s_30bb128947dd42::t_7d9f0acdea5820 300
+  s_30bb128947dd42::t_cd4ed99f6b771b 53
+  s_30bb128947dd42::t_01dd00d3166d7f 642-644
+  s_30bb128947dd42::t_e434f405034236 664
+  s_30bb128947dd42::t_f49e16f7e388e3 707-708
+  s_30bb128947dd42::t_af4ff8fa19e62a 273
+  s_30bb128947dd42::t_2233b4a954890b 582-583,586-587
+rust/applications/ukey_com_zk/circuits/tests/predicate.rs
+  s_e2f116a8ca71f1::t_1fef54c62ab427 57,60
+  s_e2f116a8ca71f1::t_77752902335659 36,48-49
+  s_e2f116a8ca71f1::t_add87bd10ab007 76,85,90
+  s_e2f116a8ca71f1::t_6d018e9082ea4d 233-236
+  s_e2f116a8ca71f1::t_911cd7e4c8467d 79
+  s_e2f116a8ca71f1::t_0169120438d2db 306,322,324,331,338
+  s_e2f116a8ca71f1::t_839f62ad2aa929 443
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_e2f116a8ca71f1::t_1f28c15e122557 280,283-285
+  s_e2f116a8ca71f1::t_c8e702cb199e23 429-432
+rust/applications/ukey_com_zk/runtime/src/proof.rs
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_e2f116a8ca71f1::t_1996ad53680aa2 60-61
+rust/runtime/sumcheck/src/eq.rs
+  s_30bb128947dd42::t_249fc2815f90b4 88-90
+rust/applications/ukey_com_zk/circuits/src/predicate.rs
+  s_e2f116a8ca71f1::t_d40e3c2de869b0 593,595,597,610,616
+  s_e2f116a8ca71f1::t_c1d2282a742533 270,275
+  s_e2f116a8ca71f1::t_0c9173a22d0765 451,453,463,476,478
+  s_e2f116a8ca71f1::t_ac1c60bdc751fa 13-16,19-20
+  s_e2f116a8ca71f1::t_3af786238a7854 314,318
+  s_e2f116a8ca71f1::t_81eb74491597ea 675-677,679
+  s_e2f116a8ca71f1::t_e865cc4a6596c6 749,762-767
+  s_e2f116a8ca71f1::t_e168e7394a6959 834,839
+  s_e2f116a8ca71f1::t_ac88fafbe6e58a 897,899
+  s_e2f116a8ca71f1::t_f47ab5e5eac32f 638-640,642-645
+  s_e2f116a8ca71f1::t_5f378ed2cadc5a 281-282,287,289-290,294
+  s_e2f116a8ca71f1::t_ba0b661c608f49 79,81
+  s_e2f116a8ca71f1::t_cd49affec09e93 520
+  s_3ed5e12f3a6fcc::t_cd546e73ecdc9b 1-12
+  s_e2f116a8ca71f1::t_450f4384a7769a 45-46
+  s_e2f116a8ca71f1::t_73e483f9bf7c6a 579
+  s_e2f116a8ca71f1::t_bd777255ef41f6 880
+  s_e2f116a8ca71f1::t_a52241e3251058 518,521,526-527,530,532,536
+  s_e2f116a8ca71f1::t_e274e4b6888ed9 121,129-132
+  s_e2f116a8ca71f1::t_6597d46cb04dc0 423
+  s_e2f116a8ca71f1::t_c9866d5af276fb 55
+rust/applications/mdoc_zk/circuits/tests/all/mdoc_parse_hardening.rs
+  s_3ed5e12f3a6fcc::t_6c9b0734a8bacb 1-12
+rust/circuits/sha256/src/circuit.rs
+  s_30bb128947dd42::t_0abaeeb51f758b 34
+  s_30bb128947dd42::t_5ccafe78b1aba3 33
+rust/applications/ukey_com_zk/runtime/benches/support/mod.rs
+  s_e2f116a8ca71f1::t_a586550ffa65b8 400
+  s_3ed5e12f3a6fcc::t_7cbc05a74bf506 318-321,329-330,332-336
+  s_e2f116a8ca71f1::t_463adbeeaf4901 266,269,274,277,279,282,300
+  s_e2f116a8ca71f1::t_235896656cc583 362
+  s_3ed5e12f3a6fcc::t_61a60451031d07 273,290-293,303-304,372-373,375-376,403-404
+  s_e2f116a8ca71f1::t_7a8f55d6411f68 97-98
+  s_e2f116a8ca71f1::t_7ea9ef206d7d95 326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "996f1fc39ac07c4ce7365aac6b1caf4d3864e525",
+  "prompts": {},
+  "sessions": {
+    "s_30bb128947dd42": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe565d15dffeUFNBsVIri2gVm0",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": null
+    },
+    "s_3ed5e12f3a6fcc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0052781e1ffeOp95Y35HwC1XLB",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_e2f116a8ca71f1": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe593ba98ffeMhObxLiRq5PLiK",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

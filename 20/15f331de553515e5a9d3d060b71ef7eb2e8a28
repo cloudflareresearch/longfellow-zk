@@ -1,0 +1,19 @@
+README.md
+  s_6e63e22dd4a6b7::t_2a226efff8df33 16-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "2015f331de553515e5a9d3d060b71ef7eb2e8a28",
+  "prompts": {},
+  "sessions": {
+    "s_6e63e22dd4a6b7": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fc2485a98ffe473x80O7SyAqF1",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

@@ -1,0 +1,75 @@
+rust/applications/mole_zk/circuits/tests/predicate.rs
+  s_6abef13513e04f::t_a010c84c91d541 481
+  s_6e63e22dd4a6b7::t_17ff5589497173 247
+  s_6e63e22dd4a6b7::t_c7ecb104fd16c8 246
+  s_6e63e22dd4a6b7::t_37fb7aceea78c0 248-250
+  s_6abef13513e04f::t_5ab07de6070497 478-480
+  s_6abef13513e04f::t_0c590829e1e078 482-483
+rust/applications/mole_zk/runtime/src/zk_spec.rs
+  s_6e63e22dd4a6b7::t_85e30c4c61c6ee 68-70,73-75
+rust/applications/mole_zk/runtime/tests/parser.rs
+  s_6abef13513e04f::t_7935bbf80bad94 89
+rust/applications/mole_zk/runtime/benches/support/mod.rs
+  s_6e63e22dd4a6b7::t_4440bc53872929 238
+rust/applications/mole_zk/runtime/tests/protocol.rs
+  s_6e63e22dd4a6b7::t_8b922b10e261ca 140
+rust/applications/mole_zk/README.md
+  s_6e63e22dd4a6b7::t_8db6d28f372921 33
+  s_6e63e22dd4a6b7::t_9318eaa88c45a5 8
+  s_6abef13513e04f::t_93cb4729e31775 9-12
+  s_6e63e22dd4a6b7::t_3c217d6b16876f 34
+rust/applications/mole_zk/circuits/src/predicate.rs
+  s_6abef13513e04f::t_b4bcc370bd5d5d 199
+  s_6abef13513e04f::t_1126decbe720ed 504-505
+  s_6abef13513e04f::t_feb7874de54e56 348-356
+  s_6abef13513e04f::t_6d606288f4893c 41-42
+  s_046c2cc70ee3d3::t_b3a5caa8e972ee 70-71,173,204,347,357-359,446,481,595-596,723,733-734,827-832
+rust/applications/mole_zk/runtime/src/parser.rs
+  s_6abef13513e04f::t_c9f5c913e13e5f 608
+  s_188e3b4b9279ed::t_96aeb20ee318a9 231-232,607,609-610,655
+rust/applications/mole_zk/circuits/src/constants.rs
+  s_6abef13513e04f::t_c3863004c6452c 18
+  s_6e63e22dd4a6b7::t_1f694f7e363a9a 19
+  s_6e63e22dd4a6b7::t_989cd46e180346 58
+  s_6e63e22dd4a6b7::t_5d23d33e87c996 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "c106e5af833511c8ec0226f3c3e6957ab3371959",
+  "prompts": {},
+  "sessions": {
+    "s_046c2cc70ee3d3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fc2653addffe61LTsy2Qc6tiAJ",
+        "model": "@cf/moonshotai/kimi-k2.6"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_188e3b4b9279ed": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe6a58f52ffe5wXQvPULZ7CNxN",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_6abef13513e04f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fc26f0169ffeio27cfyKULnFXZ",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_6e63e22dd4a6b7": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fc2485a98ffe473x80O7SyAqF1",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

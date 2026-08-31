@@ -1,0 +1,126 @@
+rust/applications/mole_zk/runtime/tests/parser.rs
+  s_5764de8afa0181::t_a3aa7ce34eab2d 77-84,125-128,137-140,158
+  s_5764de8afa0181::t_c5306ff59b2b74 144-152
+  s_5764de8afa0181::t_28025b8cb94a41 36-38,86-90,95-98,109,130-131
+  s_5764de8afa0181::t_75c2b951f2d05e 75,116
+  s_5764de8afa0181::t_b0d0773a3cf0a6 85
+rust/applications/mole_zk/runtime/tests/protocol.rs
+  s_5764de8afa0181::t_a3aa7ce34eab2d 13,15,61-64,210-211,261-263,317-321,412-414,527,615-617,631-633,639-641,671-673,689-692,707-709
+  s_5764de8afa0181::t_59b669c3a37161 98-100,143,148-153,157-160,170,176,186-199,215,225-227,287-288,290,296
+  s_5764de8afa0181::t_ed9965c5b110de 5,358,360,653
+  s_5764de8afa0181::t_c5306ff59b2b74 365-376
+rust/applications/mole_zk/runtime/benches/support/mod.rs
+  s_5764de8afa0181::t_a3aa7ce34eab2d 18,300,308-309,311
+  s_5764de8afa0181::t_d7d492c501da9d 207-208,236,238-250,259,269-271
+  s_5764de8afa0181::t_209d905acff1c5 199,225,251
+  s_5764de8afa0181::t_8738206403f947 170-171,176,178,182,185
+  s_5764de8afa0181::t_f0c173a8cb9751 26
+rust/applications/mole_zk/runtime/src/proof.rs
+  s_5764de8afa0181::t_1e3cd5e63ed820 7-8
+  s_5764de8afa0181::t_7d9324a4f06550 27,38-40,48,71,77-80
+  s_5764de8afa0181::t_6448bb6c84aae7 5
+rust/applications/mole_zk/runtime/src/parser.rs
+  s_5764de8afa0181::t_54ded63398924b 390,423-426,428-439,468-470
+  s_5764de8afa0181::t_784983398c6fe8 213-215
+  s_5764de8afa0181::t_6448bb6c84aae7 5
+  s_5764de8afa0181::t_6f8529e6b5fb73 444-446,453-455
+  s_5764de8afa0181::t_e6e3f8d3e3bbdf 440,443,447-452,456-459
+  s_5764de8afa0181::t_a3aa7ce34eab2d 179,238,245,253,284,398-401,403,405
+  s_5764de8afa0181::t_f0c173a8cb9751 404
+  s_5764de8afa0181::t_d7bab6416161e8 441-442
+rust/applications/mole_zk/runtime/src/zk_spec.rs
+  s_5764de8afa0181::t_a3aa7ce34eab2d 171-174,208-215
+  s_5764de8afa0181::t_6448bb6c84aae7 5,56
+  s_5764de8afa0181::t_141a9579f51de6 60-62,65-67,70-72,74-75
+rust/applications/mole_zk/README.md
+  s_5764de8afa0181::t_ab5f82967e0360 110-111,113-115
+  s_5764de8afa0181::t_f0c173a8cb9751 27-28
+  s_5764de8afa0181::t_4fcc6f128c9c39 3,9,11,35-39,42-43,51,53-54
+rust/applications/mole_zk/circuits/src/predicate.rs
+  s_5764de8afa0181::t_17339abefa0cd2 133-134
+  s_5764de8afa0181::t_7728b318b6fcab 653
+  s_5764de8afa0181::t_58b67567762813 308-309,388,403-404,406,413,428-429,431
+  s_5764de8afa0181::t_a3e4a5698306c0 5,15,20-21,40,54-55,57,61,67,104-105,135-138,140-147,152-154
+  s_5764de8afa0181::t_b527a37b50080d 447,462,464-466,534-535,537,546,556,558-559,571-585,650,699
+  s_5764de8afa0181::t_a3aa7ce34eab2d 12,72-73,84-85,148-151,369-371,452-453,639,659-668,730-732,810-813
+  s_5764de8afa0181::t_ab5f82967e0360 98-99
+  s_5764de8afa0181::t_9f89e5bed159ae 780-791,794,800,828-830,832-833,837,840
+  s_5764de8afa0181::t_262c2301b1a5b6 669
+  s_5764de8afa0181::t_9236de33246c06 127,132,139,157,161,167,181,184,188,192,194,202,208,213,215,217,244,246-247,249-250,298,300,305-307,312,314-315,320
+  s_5764de8afa0181::t_1c66c2386b9146 38-39
+  s_5764de8afa0181::t_f4bb80c496e864 155-156
+rust/applications/mole_zk/runtime/src/lib.rs
+  s_5764de8afa0181::t_f47b7831ae9dca 14
+rust/applications/mole_zk/circuits/Cargo.toml
+  s_5764de8afa0181::t_7d7f87bc0dcee1 33
+  s_5764de8afa0181::t_6448bb6c84aae7 34
+  s_5764de8afa0181::t_c3718e17859ff5 19-20
+rust/applications/mole_zk/circuits/src/signature.rs
+  s_5764de8afa0181::t_a3aa7ce34eab2d 32,37,112-114,130-133,268-272,584
+  s_5764de8afa0181::t_7173c41364716a 589-592,596
+  s_5764de8afa0181::t_1e3cd5e63ed820 46-47,116
+  s_5764de8afa0181::t_1f9ab150582ddf 14,16,48,58-60,64,70,77-78,89,94-95,115,117-129,134-135,173-179,184,201,209-211,213,221
+  s_5764de8afa0181::t_7728b318b6fcab 170-172
+  s_5764de8afa0181::t_6448bb6c84aae7 5
+  s_5764de8afa0181::t_94f72ff5979b3e 100-101
+  s_5764de8afa0181::t_01674a7f54278b 273-283,516,550-567,577,583,585-588,593-595,597
+  s_5764de8afa0181::t_e956d22ad3d139 102-103
+  s_5764de8afa0181::t_785d46e99b287c 136-137
+  s_5764de8afa0181::t_4d4650e9763def 222-223
+  s_5764de8afa0181::t_79e0f8ef58f438 598-599
+rust/applications/mole_zk/runtime/src/prover.rs
+  s_5764de8afa0181::t_f0c173a8cb9751 180,182-183
+  s_5764de8afa0181::t_bca89c677a6e69 304-305
+  s_5764de8afa0181::t_a3aa7ce34eab2d 10-11,170-171,278-281,290-293,306-311,350-353,364-367
+  s_5764de8afa0181::t_6448bb6c84aae7 5,29,114
+  s_5764de8afa0181::t_e19e9202bfde9f 9,34,55-57,139,172-179,181,184-188,209,218-219,221,232-233,256-257,265-267,269,312-320,393-398
+  s_5764de8afa0181::t_2f02485fa80677 268
+  s_5764de8afa0181::t_4f5e8b84401fdd 399
+rust/applications/mole_zk/compile/src/lib.rs
+  s_5764de8afa0181::t_f0c173a8cb9751 297,299,313-315
+  s_5764de8afa0181::t_6448bb6c84aae7 5
+  s_5764de8afa0181::t_cca7ab181d196d 22
+  s_5764de8afa0181::t_a3aa7ce34eab2d 18,263-270,279
+rust/applications/mole_zk/circuits/tests/signature.rs
+  s_5764de8afa0181::t_205f9254086f64 5
+  s_5764de8afa0181::t_3e56cd0f48bee9 6-7,18-32,35-42,45-46
+  s_5764de8afa0181::t_9d237956e3d91f 47-52
+  s_5764de8afa0181::t_bdf081bd02aef5 12-13,16-17,56,59-61,68-83,88-98,102-108,110-111,113-116,119-124,127-132,135-145,147,149-150,152-162,164-168,172-175,177-180,183-185
+  s_5764de8afa0181::t_6f8529e6b5fb73 64-67,84-87,118
+  s_5764de8afa0181::t_f8c08ce688f595 100-101,148,151
+  s_5764de8afa0181::t_a3aa7ce34eab2d 53-55,99
+rust/applications/mole_zk/circuits/src/constants.rs
+  s_5764de8afa0181::t_b48d2141bf8cc1 13
+  s_08ea8389b500b3::t_e896f6f1b6b4a9 5,7-8,12,14-16,25-26,46,48,53
+rust/applications/mole_zk/circuits/tests/predicate.rs
+  s_5764de8afa0181::t_a3aa7ce34eab2d 19-20
+  s_5764de8afa0181::t_3e56cd0f48bee9 5,9-17,25-33
+rust/applications/mole_zk/runtime/src/error.rs
+  s_5764de8afa0181::t_a3aa7ce34eab2d 49-52,110-113,143-146,198-200,209-212
+  s_5764de8afa0181::t_f0c173a8cb9751 117-118
+  s_5764de8afa0181::t_7d9324a4f06550 129-130,162-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "f0185d87bbed0903c863494ce0600a49af81da83",
+  "prompts": {},
+  "sessions": {
+    "s_08ea8389b500b3": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fa8d252c8ffeLwZtesnJzm5Wt6",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_5764de8afa0181": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fb799a5c9ffe14cNH7HISiWlME",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

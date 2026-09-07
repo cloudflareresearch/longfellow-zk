@@ -1,0 +1,22 @@
+rust/README.md
+  s_0a6ebeaee2ec75::t_be3d934e48b990 80
+rust/analysis/verifier_optimizations.md
+  s_0a6ebeaee2ec75::t_be3d934e48b990 3,7,12
+  s_0a6ebeaee2ec75::t_17d2f22b4967d5 8-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "f4f02b98bb81bac7612bd3a0ee13a9efac5bc801",
+  "prompts": {},
+  "sessions": {
+    "s_0a6ebeaee2ec75": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f84be3b8effefZecEzpy178cDs",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

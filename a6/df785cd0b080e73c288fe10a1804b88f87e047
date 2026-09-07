@@ -1,0 +1,21 @@
+rust/applications/mole_zk/README.md
+  s_188e3b4b9279ed::t_ee5471340fbc2e 55-57
+  s_188e3b4b9279ed::t_2c66d95f79eae9 53-54
+  s_188e3b4b9279ed::t_8bb4593396e004 58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "a6df785cd0b080e73c288fe10a1804b88f87e047",
+  "prompts": {},
+  "sessions": {
+    "s_188e3b4b9279ed": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe6a58f52ffe5wXQvPULZ7CNxN",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

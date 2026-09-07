@@ -1,0 +1,19 @@
+README.md
+  s_188e3b4b9279ed::t_dab75c5f935b2e 18-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "2af0b0fe0a0b3b98c37e95cc46fca81f27784567",
+  "prompts": {},
+  "sessions": {
+    "s_188e3b4b9279ed": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe6a58f52ffe5wXQvPULZ7CNxN",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

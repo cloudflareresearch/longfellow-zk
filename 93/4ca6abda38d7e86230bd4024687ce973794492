@@ -1,0 +1,19 @@
+.github/workflows/ci.yml
+  s_0a6ebeaee2ec75::t_11188ec00c04d3 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "934ca6abda38d7e86230bd4024687ce973794492",
+  "prompts": {},
+  "sessions": {
+    "s_0a6ebeaee2ec75": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f84be3b8effefZecEzpy178cDs",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

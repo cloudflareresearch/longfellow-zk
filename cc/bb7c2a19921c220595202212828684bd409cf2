@@ -1,0 +1,30 @@
+lib/circuits/mdoc/mdoc_signature_test.cc
+  s_188e3b4b9279ed::t_69184b8f4f288c 192
+rust/applications/mole_zk/circuits/src/constants.rs
+  s_188e3b4b9279ed::t_69184b8f4f288c 38,62-65
+  s_188e3b4b9279ed::t_e456b18fa9c9ca 66
+rust/applications/mole_zk/runtime/src/verifier.rs
+  s_188e3b4b9279ed::t_69184b8f4f288c 40
+rust/applications/mole_zk/README.md
+  s_188e3b4b9279ed::t_69184b8f4f288c 45,74-75
+rust/applications/mole_zk/runtime/src/prover.rs
+  s_188e3b4b9279ed::t_69184b8f4f288c 58
+rust/applications/mole_zk/runtime/src/zk_spec.rs
+  s_188e3b4b9279ed::t_0b09a62dd3245b 60-62,70-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "ccbb7c2a19921c220595202212828684bd409cf2",
+  "prompts": {},
+  "sessions": {
+    "s_188e3b4b9279ed": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe6a58f52ffe5wXQvPULZ7CNxN",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

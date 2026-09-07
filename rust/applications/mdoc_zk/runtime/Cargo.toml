@@ -7,6 +7,7 @@ edition = "2021"
 workspace = true
 
 [dependencies]
+util = { path = "../../../util" }
 core-proto = { path = "../../../core/proto" }
 core-algebra = { path = "../../../core/algebra" }
 runtime-proto = { path = "../../../runtime/proto" }
@@ -27,6 +28,7 @@ circuits-sha256msg = { path = "../../../circuits/sha256msg", features = ["teston
 circuits-ec = { path = "../../../circuits/ec", features = ["testonly"] }
 circuits-ecdsa2 = { path = "../../../circuits/ecdsa2", features = ["testonly"] }
 circuits-bit-plucker = { path = "../../../circuits/bit_plucker" }
+circuits-mac-gf128 = { path = "../../../circuits/mac_gf128", optional = true }
 compile-logic = { path = "../../../compile/logic", features = ["testonly"] }
 libc = "0.2"
 zstd = "0.13"
@@ -35,6 +37,7 @@ num-bigint = "0.4"
 mdoc-zk-artifacts = { path = "../artifacts" }
 
 [features]
+phase-timing = ["util/phase-timing", "runtime-zk/phase-timing"]
 testonly = [
     "runtime-algebra/testonly",
     "runtime-random/testonly",
@@ -46,6 +49,12 @@ testonly = [
     "circuits-ec/testonly",
     "circuits-ecdsa2/testonly",
     "circuits-mac/testonly",
+]
+# Excluded from normal builds.
+statement-bench = [
+    "dep:circuits-mac-gf128",
+    "mdoc-zk-compile/statement-bench",
+    "mdoc-zk-circuits/statement-bench",
 ]
 
 [dev-dependencies]
@@ -61,6 +70,11 @@ harness = false
 [[bench]]
 name = "mdoc_zk_bench_current"
 harness = false
+
+[[bench]]
+name = "statement_cost"
+harness = false
+required-features = ["statement-bench"]
 
 [[bin]]
 name = "convert_circuits"

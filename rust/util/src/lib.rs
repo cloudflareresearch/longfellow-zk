@@ -15,6 +15,7 @@
 pub mod array;
 pub mod memoize;
 pub mod morton;
+pub mod phase_timing;
 
 /// Computes the ceiling of the base-2 logarithm: ceil(log2(n)).
 /// Panics if n == 0.

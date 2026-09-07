@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-use std::fmt;
+use std::{fmt, sync::OnceLock};
 
 use core_algebra::SerializableField;
 
@@ -62,6 +62,36 @@ pub struct TermDelta {
     pub k_index: u32,
 }
 
+/// Number of flattened terms between consecutive [`TermCheckpoint`]s.
+pub const CHECKPOINT_INTERVAL: usize = 4096;
+
+/// A checkpoint position in a layer's decoded term stream. Runtime-only: computed on demand,
+/// never serialized, and excluded from circuit IDs and `Layer`/`Circuit` debug output.
+///
+/// `token_index`/`segment_offset` locate the next delta to decode; `g`/`h0`/`h1` is the
+/// wrapping accumulator state just before that position.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct TermCheckpoint {
+    pub token_index: usize,
+    pub segment_offset: usize,
+    pub g: u32,
+    pub h0: u32,
+    pub h1: u32,
+    pub term_index: usize,
+}
+
+impl TermCheckpoint {
+    /// The checkpoint at the very start of the term stream.
+    pub const START: Self = Self {
+        token_index: 0,
+        segment_offset: 0,
+        g: 0,
+        h0: 0,
+        h1: 0,
+        term_index: 0,
+    };
+}
+
 pub struct Layer<F: SerializableField> {
     pub(crate) nw: usize,
     pub(crate) logw: usize,
@@ -69,6 +99,8 @@ pub struct Layer<F: SerializableField> {
     pub(crate) delta_segments: Vec<Vec<u32>>,
     pub(crate) delta_tokens: Vec<u32>,
     pub(crate) _marker: std::marker::PhantomData<F>,
+    /// Lazily computed and cached; see [`Self::checkpoints`].
+    checkpoints: OnceLock<Vec<TermCheckpoint>>,
 }
 
 impl<F: SerializableField> Layer<F> {
@@ -86,6 +118,7 @@ impl<F: SerializableField> Layer<F> {
             delta_segments,
             delta_tokens,
             _marker: std::marker::PhantomData,
+            checkpoints: OnceLock::new(),
         }
     }
 
@@ -253,6 +286,104 @@ impl<F: SerializableField> Layer<F> {
         Ok(())
     }
 
+    /// One [`TermCheckpoint`] every [`CHECKPOINT_INTERVAL`] terms, computed on first use and
+    /// cached for this `Layer`'s lifetime. Empty iff the layer has zero terms, otherwise
+    /// `checkpoints()[0]` is [`TermCheckpoint::START`].
+    #[inline]
+    #[must_use]
+    pub fn checkpoints(&self) -> &[TermCheckpoint] {
+        self.checkpoints.get_or_init(|| self.compute_checkpoints())
+    }
+
+    /// Single decoding pass recording a [`TermCheckpoint`] every [`CHECKPOINT_INTERVAL`] terms,
+    /// mirroring [`Self::for_each_term`]'s traversal (same token/segment loop, same wrapping
+    /// g/h0/h1 accumulation) but recording state instead of emitting terms.
+    fn compute_checkpoints(&self) -> Vec<TermCheckpoint> {
+        let mut checkpoints = Vec::with_capacity(self.num_terms() / CHECKPOINT_INTERVAL + 1);
+        let mut g = 0u32;
+        let mut h0 = 0u32;
+        let mut h1 = 0u32;
+        let mut term_index = 0usize;
+
+        for (token_index, &tok) in self.delta_tokens.iter().enumerate() {
+            for (segment_offset, &d_idx) in self.delta_segments[tok as usize].iter().enumerate() {
+                if term_index.is_multiple_of(CHECKPOINT_INTERVAL) {
+                    checkpoints.push(TermCheckpoint {
+                        token_index,
+                        segment_offset,
+                        g,
+                        h0,
+                        h1,
+                        term_index,
+                    });
+                }
+                let d = &self.deltas[d_idx as usize];
+                g = g.wrapping_add(d.g);
+                h0 = h0.wrapping_add(d.h[0]);
+                h1 = h1.wrapping_add(d.h[1]);
+                term_index += 1;
+            }
+        }
+        checkpoints
+    }
+
+    /// Iterates exactly `count` terms starting at `checkpoint`, in the same order
+    /// [`Self::for_each_term`] would visit them.
+    ///
+    /// Precondition: `checkpoint` must be one this layer produced (from [`Self::checkpoints`] or
+    /// [`TermCheckpoint::START`]). Given any other checkpoint, this degrades to a truncated or
+    /// incorrect traversal rather than panicking.
+    ///
+    /// Reused dictionary segments decode identically at every token position that references
+    /// them, and g/h0/h1 continue wrapping exactly as [`Self::for_each_term`] would, because
+    /// this resumes from the same per-term accumulator state rather than replaying from term 0.
+    #[inline(always)]
+    pub fn for_each_term_range<MutCb: FnMut(Term<F>)>(
+        &self,
+        constants: &[F::E],
+        checkpoint: &TermCheckpoint,
+        count: usize,
+        mut cb: MutCb,
+    ) {
+        let mut g = checkpoint.g;
+        let mut h0 = checkpoint.h0;
+        let mut h1 = checkpoint.h1;
+        let mut remaining = count;
+
+        // An out-of-range token_index degrades to an empty traversal instead of a panic.
+        let Some(tokens) = self.delta_tokens.get(checkpoint.token_index..) else {
+            return;
+        };
+
+        'outer: for &tok in tokens {
+            let seg = &self.delta_segments[tok as usize];
+            let start = if remaining == count {
+                // An out-of-range segment_offset clamps to "skip the rest of this segment"
+                // instead of a panic.
+                checkpoint.segment_offset.min(seg.len())
+            } else {
+                0
+            };
+            for &d_idx in &seg[start..] {
+                if remaining == 0 {
+                    break 'outer;
+                }
+                let d = &self.deltas[d_idx as usize];
+                g = g.wrapping_add(d.g);
+                h0 = h0.wrapping_add(d.h[0]);
+                h1 = h1.wrapping_add(d.h[1]);
+                remaining -= 1;
+
+                cb(Term {
+                    k: constants[d.k_index as usize].clone(),
+                    g,
+                    h0,
+                    h1,
+                });
+            }
+        }
+    }
+
     #[inline(always)]
     pub fn terms(&self, constants: &[F::E]) -> Vec<Term<F>> {
         let mut terms = Vec::with_capacity(self.num_terms());
@@ -356,4 +487,58 @@ pub fn compare_term<F: SerializableField>(f: &F, t: &Term<F>, s: &Term<F>) -> st
     ::util::morton::cmp(t.h0 as usize, t.h1 as usize, s.h0 as usize, s.h1 as usize)
         .then_with(|| t.g.cmp(&s.g))
         .then_with(|| f.to_bytes(&t.k).cmp(&f.to_bytes(&s.k)))
+}
+
+#[cfg(test)]
+mod tests {
+    use compile_algebra::p256::P256Field;
+    use core_algebra::AlgebraicField;
+
+    use super::{Layer, TermDelta, CHECKPOINT_INTERVAL};
+
+    #[test]
+    fn checkpoint_ranges_match_flattened_term_stream() {
+        let f = P256Field::new();
+        let deltas = vec![
+            TermDelta {
+                g: u32::MAX,
+                h: [u32::MAX, 0],
+                k_index: 0,
+            },
+            TermDelta {
+                g: 2,
+                h: [2, 1],
+                k_index: 0,
+            },
+            TermDelta {
+                g: 1,
+                h: [0, u32::MAX],
+                k_index: 0,
+            },
+        ];
+        let repeats = CHECKPOINT_INTERVAL * 2 / deltas.len() + 1;
+        let layer: Layer<P256Field> =
+            Layer::new(1, 0, deltas, vec![vec![0, 1, 2]], vec![0; repeats]);
+        let constants = vec![f.one()];
+        let expected = layer.terms(&constants);
+
+        let checkpoints = layer.checkpoints();
+        assert_eq!(
+            checkpoints
+                .iter()
+                .map(|checkpoint| checkpoint.term_index)
+                .collect::<Vec<_>>(),
+            vec![0, CHECKPOINT_INTERVAL, 2 * CHECKPOINT_INTERVAL]
+        );
+        assert!(checkpoints
+            .iter()
+            .any(|checkpoint| checkpoint.segment_offset != 0));
+
+        let mut actual = Vec::new();
+        for checkpoint in checkpoints {
+            let count = (expected.len() - checkpoint.term_index).min(CHECKPOINT_INTERVAL);
+            layer.for_each_term_range(&constants, checkpoint, count, |term| actual.push(term));
+        }
+        assert_eq!(actual, expected);
+    }
 }

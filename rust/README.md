@@ -58,6 +58,36 @@ out a plan.
 
 ---
 
+## Changes in this Fork
+
+This fork extends the Rust implementation with a prototype
+[MOLE](https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/)
+(Moderation of Unlinkable Endorsements) application. An mdoc credential serves as
+the Client's endorsement, and Longfellow allows them to prove over its possession
+for an unlinkable, rate-limited redemption at a Moderator.
+It differs from the upstream Rust implementation in the following areas:
+
+- [`applications/mole_zk`](applications/mole_zk) implements the MOLE
+  statement, circuit compilation, and prover and verifier APIs. The statement
+  proves possession of a valid mdoc containing a signed commitment and knowledge
+  of its opening. Its predicate circuit reuses the existing mdoc checks for the
+  MSO hash, validity period, and signed attributes. These checks can now be
+  called individually, without also applying mdoc device-binding checks.
+- [Ligero's proof-size estimator](runtime/ligero/src/geometry.rs) accounts for
+  the boundary between compact subfield rows and full-field rows when selecting
+  the Ligero geometry. The MOLE predicate circuit uses this adapted estimator.
+- The verifier has several protocol-preserving performance improvements,
+  documented in [`verifier_optimizations.md`](verifier_optimizations.md).
+- Optional phase timers and an mdoc statement benchmark are available for
+  local measurements.
+- Separately, the existing mdoc parser now limits credential size and CBOR
+  nesting and rejects array or map lengths that exceed the remaining input.
+  See the [parser notes](applications/mdoc_zk/circuits/src/cbor/README.md).
+  This hardening is independent of the MOLE application, which uses its own
+  parser in `applications/mole_zk/runtime/src/parser.rs`.
+
+---
+
 ## Building and Testing
 
 ### Requirements

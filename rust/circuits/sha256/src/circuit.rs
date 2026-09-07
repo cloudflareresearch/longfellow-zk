@@ -30,6 +30,18 @@ pub struct Derived<L: Logic> {
     pub outa: [V32<L>; 64],
     pub h1: [V32<L>; 8],
 }
+// Manual implementation of cloning (like `circuits_bitvec::Bitvec`) avoids the 
+// derive's unnecessary `L: Clone` bound; L is the logic type, not part of the cloned wire data.
+impl<L: Logic> Clone for Derived<L> {
+    fn clone(&self) -> Self {
+        Self {
+            outw: self.outw.clone(),
+            oute: self.oute.clone(),
+            outa: self.outa.clone(),
+            h1: self.h1.clone(),
+        }
+    }
+}
 
 pub struct Sha256<'a, L: Logic> {
     logic: &'a L,

@@ -21,4 +21,4 @@ pub mod verifier;
 
 pub use prover::ZkProver;
 pub use runtime_proto::ZkProof;
-pub use verifier::ZkVerifier;
+pub use verifier::{PreparedZkVerifier, ZkVerifier};

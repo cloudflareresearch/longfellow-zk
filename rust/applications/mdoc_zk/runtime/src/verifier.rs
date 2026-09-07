@@ -18,7 +18,7 @@ use runtime_algebra::{
     reed_solomon::FftInterpolatorFactory, SupportsFFT,
 };
 use runtime_random::{transcript::Transcript, RandomEngine};
-use runtime_zk::ZkVerifier;
+use runtime_zk::{PreparedZkVerifier, ZkVerifier};
 
 use crate::{
     push_input_hash, push_input_sig,
@@ -102,17 +102,24 @@ pub fn run_mdoc_verifier_inner(
     let (c_sig, c_hash) = crate::proto::decompress_circuits(circuits_compressed, &p256, &gf2)
         .map_err(|_| MdocVerifierErrorCode::CircuitParsingFailure)?;
 
-    let verifier_hash = ZkVerifier::<2, _>::new(c_hash, config_hash);
-    let geom_hash = verifier_hash.geometry(&runtime_zk::common::ZkContext {
+    let ctx_hash = runtime_zk::common::ZkContext {
         f: &gf2,
         make_interpolator: &make_interpolator_hash,
-    });
-
-    let verifier_sig = ZkVerifier::<4, _>::new(c_sig, config_sig);
-    let geom_sig = verifier_sig.geometry(&runtime_zk::common::ZkContext {
+    };
+    let ctx_sig = runtime_zk::common::ZkContext {
         f: &p256,
         make_interpolator: &make_interpolator_sig,
-    });
+    };
+
+    let verifier_hash = ZkVerifier::<2, _>::new(c_hash, config_hash);
+    // Precomputes LigeroParam, quadratic constraints, and interpolators once so
+    // recv_commitment/verify below don't redo that setup.
+    let prepared_hash = PreparedZkVerifier::new(&verifier_hash, &ctx_hash);
+    let geom_hash = prepared_hash.geometry();
+
+    let verifier_sig = ZkVerifier::<4, _>::new(c_sig, config_sig);
+    let prepared_sig = PreparedZkVerifier::new(&verifier_sig, &ctx_sig);
+    let geom_sig = prepared_sig.geometry();
 
     let geom = MdocProofGeometry {
         geom_hash,
@@ -129,22 +136,12 @@ pub fn run_mdoc_verifier_inner(
 
     let mut tp = Transcript::new(transcript);
 
-    verifier_hash.recv_commitment(
-        &proof.proof_hash,
-        &mut tp,
-        &runtime_zk::common::ZkContext {
-            f: &gf2,
-            make_interpolator: &make_interpolator_hash,
-        },
-    );
-    verifier_sig.recv_commitment(
-        &proof.proof_sig,
-        &mut tp,
-        &runtime_zk::common::ZkContext {
-            f: &p256,
-            make_interpolator: &make_interpolator_sig,
-        },
-    );
+    let _hash_label = util::phase_label!("hash/");
+    prepared_hash.recv_commitment(&proof.proof_hash, &mut tp);
+    drop(_hash_label);
+    let _sig_label = util::phase_label!("sig/");
+    prepared_sig.recv_commitment(&proof.proof_sig, &mut tp);
+    drop(_sig_label);
 
     let av_buf = tp.bytes(16);
     let av_val = u128::from_le_bytes(av_buf.try_into().unwrap());
@@ -164,17 +161,12 @@ pub fn run_mdoc_verifier_inner(
         return Err(MdocVerifierErrorCode::AttributeNumberMismatch);
     }
 
-    verifier_hash
-        .verify(
-            pub_inputs_hash,
-            &proof.proof_hash,
-            &mut tp,
-            &runtime_zk::common::ZkContext {
-                f: &gf2,
-                make_interpolator: &make_interpolator_hash,
-            },
-        )
-        .map_err(|_| MdocVerifierErrorCode::GeneralFailure)?;
+    {
+        let _label = util::phase_label!("hash/");
+        prepared_hash
+            .verify(pub_inputs_hash, &proof.proof_hash, &mut tp)
+            .map_err(|_| MdocVerifierErrorCode::GeneralFailure)?;
+    }
 
     let pk_x_elt =
         parse_pk_coordinate(pkx, &p256).map_err(|_| MdocVerifierErrorCode::InvalidInput)?;
@@ -197,17 +189,12 @@ pub fn run_mdoc_verifier_inner(
         return Err(MdocVerifierErrorCode::AttributeNumberMismatch);
     }
 
-    verifier_sig
-        .verify(
-            pub_inputs_sig,
-            &proof.proof_sig,
-            &mut tp,
-            &runtime_zk::common::ZkContext {
-                f: &p256,
-                make_interpolator: &make_interpolator_sig,
-            },
-        )
-        .map_err(|_| MdocVerifierErrorCode::GeneralFailure)?;
+    {
+        let _label = util::phase_label!("sig/");
+        prepared_sig
+            .verify(pub_inputs_sig, &proof.proof_sig, &mut tp)
+            .map_err(|_| MdocVerifierErrorCode::GeneralFailure)?;
+    }
 
     Ok(())
 }

@@ -1,0 +1,40 @@
+[package]
+name = "mole-zk-runtime"
+version = "0.1.0"
+edition = "2021"
+
+[lints]
+workspace = true
+
+[dependencies]
+core-algebra = { path = "../../../core/algebra" }
+core-proto = { path = "../../../core/proto" }
+compile-algebra = { path = "../../../compile/algebra" }
+runtime-algebra = { path = "../../../runtime/algebra" }
+runtime-ligero = { path = "../../../runtime/ligero" }
+runtime-proto = { path = "../../../runtime/proto" }
+runtime-random = { path = "../../../runtime/random" }
+runtime-zk = { path = "../../../runtime/zk" }
+circuits-mac-gf128 = { path = "../../../circuits/mac_gf128" }
+mole-zk-circuits = { path = "../circuits" }
+mole-zk-compile = { path = "../compile" }
+sha2 = { version = "0.10", features = ["asm"] }
+zstd = "0.13"
+zeroize = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+circuits-ec = { path = "../../../circuits/ec" }
+libc = "0.2"
+mdoc-zk-compile = { path = "../../mdoc_zk/compile" }
+
+[[bench]]
+name = "mole_generate_artifact"
+harness = false
+
+[[bench]]
+name = "mole_prove"
+harness = false
+
+[[bench]]
+name = "mole_verify"
+harness = false

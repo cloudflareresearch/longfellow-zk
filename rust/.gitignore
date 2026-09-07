@@ -1,1 +1,5 @@
 Cargo.lock
+/target/
+**/.DS_Store
+**/mole_bench_artifact.bin
+**/mole_bench_verifier_input.bin

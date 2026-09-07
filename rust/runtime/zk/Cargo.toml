@@ -7,6 +7,7 @@ edition = "2021"
 workspace = true
 
 [dependencies]
+util = { path = "../../util" }
 runtime-algebra = { path = "../algebra" }
 runtime-proto = { path = "../proto" }
 runtime-random = { path = "../random" }
@@ -14,5 +15,9 @@ runtime-sumcheck = { path = "../sumcheck" }
 runtime-ligero = { path = "../ligero" }
 core-proto = { path = "../../core/proto" }
 core-algebra = { path = "../../core/algebra" }
+
+[features]
+phase-timing = ["util/phase-timing", "runtime-ligero/phase-timing"]
+
 [dev-dependencies]
 runtime-random = { path = "../random", features = ["testonly"] }

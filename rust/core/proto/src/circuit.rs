@@ -19,7 +19,9 @@ use sha2::{Digest, Sha256};
 
 pub type DigestBytes = [u8; 32];
 
-pub use crate::layer::{canonical_term, compare_term, Layer, Term, TermDelta};
+pub use crate::layer::{
+    canonical_term, compare_term, Layer, Term, TermCheckpoint, TermDelta, CHECKPOINT_INTERVAL,
+};
 
 pub struct RawCircuit<F: SerializableField> {
     pub ninput: usize,

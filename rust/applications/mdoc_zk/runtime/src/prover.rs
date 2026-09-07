@@ -106,6 +106,7 @@ pub fn run_mdoc_prover_inner<RNG: RandomEngine>(
     let parsed: ParsedMdoc<runtime_algebra::RuntimeNat<4>> =
         parse_mdoc(mdoc_bytes, transcript, doc_type).map_err(|err| match err {
             MdocParseError::TooBig => MdocProverErrorCode::TaggedMsoTooBig,
+            MdocParseError::CredentialTooLarge { .. } => MdocProverErrorCode::InvalidInput,
             _ => MdocProverErrorCode::MsoDecodingFailure,
         })?;
 
@@ -123,28 +124,34 @@ pub fn run_mdoc_prover_inner<RNG: RandomEngine>(
     let sf_sig = runtime_algebra::p256::P256Subfield::new(&p256);
 
     let prover_hash = ZkProver::<2, _>::new(c_hash, config_hash);
-    let (commit_hash, geom_hash) = prover_hash.commit(
-        &witness_hash,
-        &runtime_zk::common::ZkContext {
-            f: &gf2,
-            make_interpolator: &make_interpolator_hash,
-        },
-        &mut tp,
-        rng,
-        &sf_hash,
-    );
+    let (commit_hash, geom_hash) = {
+        let _label = util::phase_label!("hash/");
+        prover_hash.commit(
+            &witness_hash,
+            &runtime_zk::common::ZkContext {
+                f: &gf2,
+                make_interpolator: &make_interpolator_hash,
+            },
+            &mut tp,
+            rng,
+            &sf_hash,
+        )
+    };
 
     let prover_sig = ZkProver::<4, _>::new(c_sig, config_sig);
-    let (commit_sig, geom_sig) = prover_sig.commit(
-        &witness_sig,
-        &runtime_zk::common::ZkContext {
-            f: &p256,
-            make_interpolator: &make_interpolator_sig,
-        },
-        &mut tp,
-        rng,
-        &sf_sig,
-    );
+    let (commit_sig, geom_sig) = {
+        let _label = util::phase_label!("sig/");
+        prover_sig.commit(
+            &witness_sig,
+            &runtime_zk::common::ZkContext {
+                f: &p256,
+                make_interpolator: &make_interpolator_sig,
+            },
+            &mut tp,
+            rng,
+            &sf_sig,
+        )
+    };
 
     let av_val = tp.u128();
 
@@ -175,37 +182,43 @@ pub fn run_mdoc_prover_inner<RNG: RandomEngine>(
         av_val,
     );
 
-    let proof_hash = prover_hash
-        .prove(
-            hash_pub_inputs,
-            witness_hash,
-            &commit_hash,
-            &mut tp,
-            &runtime_zk::common::ZkContext {
-                f: &gf2,
-                make_interpolator: &make_interpolator_hash,
-            },
-        )
-        .map_err(|e| {
-            eprintln!("prover_hash.prove failed: {e}");
-            MdocProverErrorCode::GeneralFailure
-        })?;
+    let proof_hash = {
+        let _label = util::phase_label!("hash/");
+        prover_hash
+            .prove(
+                hash_pub_inputs,
+                witness_hash,
+                &commit_hash,
+                &mut tp,
+                &runtime_zk::common::ZkContext {
+                    f: &gf2,
+                    make_interpolator: &make_interpolator_hash,
+                },
+            )
+            .map_err(|e| {
+                eprintln!("prover_hash.prove failed: {e}");
+                MdocProverErrorCode::GeneralFailure
+            })?
+    };
 
-    let proof_sig = prover_sig
-        .prove(
-            sig_pub_inputs,
-            witness_sig,
-            &commit_sig,
-            &mut tp,
-            &runtime_zk::common::ZkContext {
-                f: &p256,
-                make_interpolator: &make_interpolator_sig,
-            },
-        )
-        .map_err(|e| {
-            eprintln!("prover_sig.prove failed: {e}");
-            MdocProverErrorCode::GeneralFailure
-        })?;
+    let proof_sig = {
+        let _label = util::phase_label!("sig/");
+        prover_sig
+            .prove(
+                sig_pub_inputs,
+                witness_sig,
+                &commit_sig,
+                &mut tp,
+                &runtime_zk::common::ZkContext {
+                    f: &p256,
+                    make_interpolator: &make_interpolator_sig,
+                },
+            )
+            .map_err(|e| {
+                eprintln!("prover_sig.prove failed: {e}");
+                MdocProverErrorCode::GeneralFailure
+            })?
+    };
 
     let geom = crate::proto::MdocProofGeometry {
         geom_hash,

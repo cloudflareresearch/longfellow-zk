@@ -98,7 +98,9 @@ pub fn layout_aext_into<const W: usize, F: RuntimeField<W>>(
     a_ext: &mut [F::E],
     f: &F,
 ) {
-    runtime_algebra::blas::clear(a_ext, f);
+    // Only the `r`-element blinding prefix needs clearing: the copy below fills
+    // `[r, r+w)`, and the caller's subsequent `interpolate` call overwrites `[r+w, block_enc)`.
+    runtime_algebra::blas::clear(&mut a_ext[..param.r], f);
     runtime_algebra::blas::copy(
         &mut a_ext[param.r..param.r + param.w],
         &a[i * param.w..(i + 1) * param.w],

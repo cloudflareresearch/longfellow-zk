@@ -23,8 +23,14 @@ pub mod verifier;
 use std::fmt;
 
 pub use common::{inner_product_vector, layout_aext_into};
-pub use geometry::{estimate_proof_size, optimize_geometry};
-pub use param::{LigeroConfig, LigeroLinearConstraint, LigeroParam, LigeroQuadraticConstraint};
+pub use geometry::{
+    estimate_proof_size, estimate_proof_size_with_boundary, optimize_geometry,
+    optimize_geometry_with_boundary,
+};
+pub use param::{
+    LigeroConfig, LigeroLinearConstraint, LigeroParam, LigeroQuadraticConstraint,
+    PreparedInterpolators,
+};
 pub use prover::LigeroProver;
 pub use runtime_proto::{LigeroCommitment, LigeroProof};
 pub use transcript::TranscriptLigero;

@@ -14,3 +14,5 @@
 
 mod current_zk;
 mod prior_zk;
+#[cfg(feature = "statement-bench")]
+mod statement_bench;

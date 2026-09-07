@@ -189,7 +189,7 @@ TEST(mdoc, mdoc_signature_test_with_issuer_list) {
   using MdocSw = MdocSignatureWitness<P256, Fp256Scalar>;
   using Elt = Fp256Base::Elt;
 
-  constexpr size_t MAX_ISSUERS = 50;
+  constexpr size_t MAX_ISSUERS = 64;
   set_log_level(INFO);
 
   std::unique_ptr<Circuit<Fp256Base>> CIRCUIT;

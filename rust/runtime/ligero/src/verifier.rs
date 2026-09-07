@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+use std::{num::NonZeroUsize, ops::Range, thread};
+
 use core_algebra::ElementOf;
 use runtime_algebra::{blas, Interpolator, InterpolatorFactory, RuntimeField, SupportsSampling};
 use runtime_proto::LigeroProof;
@@ -20,7 +22,10 @@ use sha2::digest::Update;
 
 use crate::{
     common::{inner_product_vector, layout_aext_into},
-    param::{LigeroCommitment, LigeroLinearConstraint, LigeroParam, LigeroQuadraticConstraint},
+    param::{
+        LigeroCommitment, LigeroLinearConstraint, LigeroParam, LigeroQuadraticConstraint,
+        PreparedInterpolators,
+    },
     transcript::TranscriptLigero,
     LigeroError,
 };
@@ -42,6 +47,10 @@ impl<'a> LigeroVerifier<'a> {
     }
 
     /// Main verification algorithm for Ligero arguments.
+    ///
+    /// Uncached fallback: It builds a fresh interpolator from `make_interpolator` for each call.
+    /// Prefer [`Self::verify_prepared`] when verifying multiple proofs under the same
+    /// `LigeroParam`, since it builds each interpolator once and reuses it.
     #[allow(clippy::too_many_arguments)]
     pub fn verify<
         const W: usize,
@@ -57,6 +66,160 @@ impl<'a> LigeroVerifier<'a> {
         quadratic_constraints: &[LigeroQuadraticConstraint],
         make_interpolator: &IF,
         f: &F,
+    ) -> Result<(), LigeroError> {
+        self.validate_shapes(
+            proof,
+            linear_evals,
+            linear_constraints,
+            quadratic_constraints,
+        )?;
+
+        let (u_ldt, alphal, alphaq, u_quad, idx) = {
+            let _phase = util::phase_guard!("ligero.challenge_replay");
+            self.replay_challenges(linear_evals.len(), proof, hash_of_ligero_statement, f)
+        };
+
+        // P -> V (final message) - Omitted to match C++ behavior
+        {
+            let _phase = util::phase_guard!("ligero.merkle");
+            self.merkle_check(&idx, commitment, proof, f)
+                .map_err(LigeroError::MerkleCheckFailed)?;
+        }
+
+        {
+            let _phase = util::phase_guard!("ligero.low_degree");
+            let interp_block = make_interpolator.make(self.param.block, self.param.block_enc);
+            if !self.low_degree_check(&idx, &u_ldt, proof, &interp_block, f) {
+                return Err(LigeroError::LowDegreeCheckFailed);
+            }
+        }
+
+        // Linear check
+        let a = {
+            let _phase = util::phase_guard!("ligero.linear_constraints");
+            inner_product_vector(
+                self.param,
+                linear_constraints,
+                &alphal,
+                quadratic_constraints,
+                &alphaq,
+                f,
+            )
+        };
+
+        {
+            let _phase = util::phase_guard!("ligero.dot_openings");
+            let interp_block = make_interpolator.make(self.param.block, self.param.block_enc);
+            let interp_dblock = make_interpolator.make(self.param.dblock, self.param.block_enc);
+            if !self.dot_check(&idx, &a, proof, &interp_block, &interp_dblock, f) {
+                return Err(LigeroError::DotCheckFailed);
+            }
+        }
+
+        self.check_dot_claim(linear_evals, &alphal, proof, f)?;
+
+        {
+            let _phase = util::phase_guard!("ligero.quadratic");
+            let interp_dblock = make_interpolator.make(self.param.dblock, self.param.block_enc);
+            if !self.quadratic_check(&idx, &u_quad, proof, &interp_dblock, f) {
+                return Err(LigeroError::QuadraticCheckFailed);
+            }
+        }
+
+        Ok(())
+    }
+
+    /// Like [`Self::verify`], but reuses interpolators prepared once for this geometry
+    /// instead of building fresh ones.
+    #[allow(clippy::too_many_arguments)]
+    pub fn verify_prepared<
+        const W: usize,
+        F: RuntimeField<W> + core_algebra::SerializableField + SupportsSampling<W> + Sync,
+        I: Interpolator<W, F> + Sync,
+    >(
+        &mut self,
+        linear_evals: &[ElementOf<F>],
+        commitment: &LigeroCommitment,
+        proof: &LigeroProof<W, F>,
+        linear_constraints: &[LigeroLinearConstraint<W, F>],
+        hash_of_ligero_statement: &runtime_merkle::Digest,
+        quadratic_constraints: &[LigeroQuadraticConstraint],
+        prepared: &PreparedInterpolators<I>,
+        f: &F,
+    ) -> Result<(), LigeroError>
+    where
+        F::E: Send + Sync,
+    {
+        self.validate_shapes(
+            proof,
+            linear_evals,
+            linear_constraints,
+            quadratic_constraints,
+        )?;
+
+        let (u_ldt, alphal, alphaq, u_quad, idx) = {
+            let _phase = util::phase_guard!("ligero.challenge_replay");
+            self.replay_challenges(linear_evals.len(), proof, hash_of_ligero_statement, f)
+        };
+
+        {
+            let _phase = util::phase_guard!("ligero.merkle");
+            self.merkle_check(&idx, commitment, proof, f)
+                .map_err(LigeroError::MerkleCheckFailed)?;
+        }
+
+        {
+            let _phase = util::phase_guard!("ligero.low_degree");
+            if !self.low_degree_check(&idx, &u_ldt, proof, &prepared.block, f) {
+                return Err(LigeroError::LowDegreeCheckFailed);
+            }
+        }
+
+        // Linear check
+        let a = {
+            let _phase = util::phase_guard!("ligero.linear_constraints");
+            inner_product_vector(
+                self.param,
+                linear_constraints,
+                &alphal,
+                quadratic_constraints,
+                &alphaq,
+                f,
+            )
+        };
+
+        {
+            let _phase = util::phase_guard!("ligero.dot_openings");
+            if !self.dot_check_prepared(
+                &idx,
+                &a,
+                proof,
+                &prepared.block,
+                &prepared.dblock,
+                f,
+            ) {
+                return Err(LigeroError::DotCheckFailed);
+            }
+        }
+
+        self.check_dot_claim(linear_evals, &alphal, proof, f)?;
+
+        {
+            let _phase = util::phase_guard!("ligero.quadratic");
+            if !self.quadratic_check(&idx, &u_quad, proof, &prepared.dblock, f) {
+                return Err(LigeroError::QuadraticCheckFailed);
+            }
+        }
+
+        Ok(())
+    }
+
+    fn validate_shapes<const W: usize, F: RuntimeField<W> + core_algebra::SerializableField>(
+        &self,
+        proof: &LigeroProof<W, F>,
+        linear_evals: &[ElementOf<F>],
+        linear_constraints: &[LigeroLinearConstraint<W, F>],
+        quadratic_constraints: &[LigeroQuadraticConstraint],
     ) -> Result<(), LigeroError> {
         if proof.y_ldt.len() != self.param.block {
             return Err(LigeroError::InvalidProof(
@@ -102,112 +265,71 @@ impl<'a> LigeroVerifier<'a> {
             }
         }
 
-        // Replay the protocol first in order to compute all the challenges.
-        //
-        // # Note on Batched Challenge Sampling & Soundness in Ligero
-        // In general interactive protocols, a challenge at round `k` must depend on the prover's
-        // message at round `k-1`. Here, notice that `u_ldt`, `alphal`, `alphaq`, and
-        // `u_quad` are sampled *before* the folded polynomial evaluations (`y_ldt`,
-        // `y_dot`, `y_quad`) are written to the transcript.
-        //
-        // This batched challenge sampling is cryptographically sound by design in Ligero:
-        // 1. The prover commits to the entire tableau (all rows) in the initial Merkle commitment
-        //    `C` (absorbed during `receive_commitment`).
-        // 2. The subsequent polynomial evaluations (`y_ldt`, `y_dot`, `y_quad`) are not arbitrary
-        //    new polynomials; they are strictly homomorphic linear combinations of the
-        //    already-committed rows in `C`.
-        // 3. Because the underlying rows are already frozen in `C`, once the random combination
-        //    weights (`u_ldt`, `alphal`, `alphaq`, `u_quad`) are drawn, the true folded polynomials
-        //    are mathematically fixed and unique.
-        //
-        // Therefore, only the final column query challenge (`idx`) needs to depend on the
-        // transmitted polynomial evaluations (`y_ldt`, `y_dot`, `y_quad`). As seen below,
-        // `idx` is sampled strictly after absorbing all three polynomials into the
-        // transcript, ensuring that any discrepancy between the transmitted polynomials and
-        // the committed tableau rows is caught during column verification.
+        Ok(())
+    }
 
-        // P -> V theorem statement
+    // Replays the protocol in order to compute all the challenges.
+    //
+    // `u_ldt`/`alphal`/`alphaq`/`u_quad` are sampled before `y_ldt`/`y_dot`/`y_quad` are
+    // written to the transcript below. This is sound because column verification checks the
+    // claimed linear combinations against rows opened from the Merkle commitment. Only `idx`,
+    // sampled after the writes, must depend on them, so a mismatch is still caught there.
+    fn replay_challenges<
+        const W: usize,
+        F: RuntimeField<W> + core_algebra::SerializableField + SupportsSampling<W>,
+    >(
+        &mut self,
+        nl: usize,
+        proof: &LigeroProof<W, F>,
+        hash_of_ligero_statement: &runtime_merkle::Digest,
+        f: &F,
+    ) -> (Vec<F::E>, Vec<F::E>, Vec<[F::E; 3]>, Vec<F::E>, Vec<usize>) {
         self.ts.write_ligero_statement(hash_of_ligero_statement);
-
-        // V -> P
         let u_ldt = self.ts.gen_uldt(self.param, f);
-
-        // V -> P
-        let alphal = self.ts.gen_alphal(linear_evals.len(), f);
+        let alphal = self.ts.gen_alphal(nl, f);
         let alphaq = self.ts.gen_alphaq(self.param, f);
-
-        // V -> P
         let u_quad = self.ts.gen_uquad(self.param, f);
-
-        // P -> V
         self.ts.write_elt_field_slice(&proof.y_ldt, f);
         self.ts.write_elt_field_slice(&proof.y_dot, f);
         self.ts.write_elt_field_slice(&proof.y_quad_0, f);
         self.ts.write_elt_field_slice(&proof.y_quad_2, f);
-
-        // V -> P
         let idx = self.ts.gen_idx(self.param);
+        (u_ldt, alphal, alphaq, u_quad, idx)
+    }
 
-        // P -> V (final message) - Omitted to match C++ behavior
-
-        self.merkle_check(&idx, commitment, proof, f)
-            .map_err(LigeroError::MerkleCheckFailed)?;
-
-        if !self.low_degree_check(&idx, &u_ldt, proof, make_interpolator, f) {
-            return Err(LigeroError::LowDegreeCheckFailed);
-        }
-
-        // Linear check
-        let a = inner_product_vector(
-            self.param,
-            linear_constraints,
-            &alphal,
-            quadratic_constraints,
-            &alphaq,
-            f,
-        );
-
-        if !self.dot_check(&idx, &a, proof, make_interpolator, f) {
-            return Err(LigeroError::DotCheckFailed);
-        }
-
-        // Check the putative value of the inner product for linear constraint A w + b = 0.
-        // proof_dot = alpha_L . (A w)
-        // want_dot  = alpha_L . b
-        // Requirement: proof_dot + want_dot == 0
-        let want_dot = blas::dot(linear_evals, &alphal, f);
+    // Checks the claimed value of the inner product for linear constraint A w + b = 0.
+    // proof_dot = alpha_L . (A w)
+    // want_dot  = alpha_L . b
+    // Requirement: proof_dot + want_dot == 0
+    fn check_dot_claim<const W: usize, F: RuntimeField<W> + core_algebra::SerializableField>(
+        &self,
+        linear_evals: &[ElementOf<F>],
+        alphal: &[F::E],
+        proof: &LigeroProof<W, F>,
+        f: &F,
+    ) -> Result<(), LigeroError> {
+        let _phase = util::phase_guard!("ligero.dot_claim");
+        let want_dot = blas::dot(linear_evals, alphal, f);
         let proof_dot = blas::dot1(&proof.y_dot[self.param.r..self.param.r + self.param.w], f);
-
         let mut sum = proof_dot;
         f.add(&mut sum, &want_dot);
-
         if sum != f.zero() {
             return Err(LigeroError::LinearInnerProductMismatch);
         }
-
-        if !self.quadratic_check(&idx, &u_quad, proof, make_interpolator, f) {
-            return Err(LigeroError::QuadraticCheckFailed);
-        }
-
         Ok(())
     }
 
-    fn interpolate_req_columns<
-        const W: usize,
-        F: RuntimeField<W>,
-        IF: InterpolatorFactory<W, F>,
-    >(
+    fn interpolate_req_columns<const W: usize, F: RuntimeField<W>, I: Interpolator<W, F>>(
         &self,
         ylen: usize,
         idx: &[usize],
         y: &[F::E],
-        make_interpolator: &IF,
+        interpolator: &I,
         f: &F,
     ) -> Vec<F::E> {
-        let interpy = make_interpolator.make(ylen, self.param.block_enc);
         let mut yext = y[..ylen].to_vec();
         yext.resize(self.param.block_enc, f.zero());
-        interpy.interpolate(&mut yext);
+        interpolator.interpolate(&mut yext);
 
         let mut yp = Vec::with_capacity(self.param.nreq);
         for &i in idx {
@@ -245,13 +367,13 @@ impl<'a> LigeroVerifier<'a> {
     fn low_degree_check<
         const W: usize,
         F: RuntimeField<W> + core_algebra::SerializableField,
-        IF: InterpolatorFactory<W, F>,
+        I: Interpolator<W, F>,
     >(
         &self,
         idx: &[usize],
         u_ldt: &[F::E],
         proof: &LigeroProof<W, F>,
-        make_interpolator: &IF,
+        interp_block: &I,
         f: &F,
     ) -> bool {
         // The ILDT blinding row with coefficient 1
@@ -270,22 +392,26 @@ impl<'a> LigeroVerifier<'a> {
             );
         }
 
-        let yp =
-            self.interpolate_req_columns(self.param.block, idx, &proof.y_ldt, make_interpolator, f);
+        let yp = self.interpolate_req_columns(self.param.block, idx, &proof.y_ldt, interp_block, f);
 
         blas::equal(&yp, &yc)
     }
 
+    /// Serial dot-product opening check used only by [`Self::verify`]. See
+    /// [`Self::dot_check_prepared`] for the parallel counterpart used by
+    /// [`Self::verify_prepared`].
     fn dot_check<
         const W: usize,
         F: RuntimeField<W> + core_algebra::SerializableField,
-        IF: InterpolatorFactory<W, F>,
+        IB: Interpolator<W, F>,
+        ID: Interpolator<W, F>,
     >(
         &self,
         idx: &[usize],
         a: &[F::E],
         proof: &LigeroProof<W, F>,
-        make_interpolator: &IF,
+        interp_block: &IB,
+        interp_dblock: &ID,
         f: &F,
     ) -> bool {
         // The IDOT blinding row with coefficient 1
@@ -294,11 +420,10 @@ impl<'a> LigeroVerifier<'a> {
             .to_vec();
 
         {
-            let interp_a = make_interpolator.make(self.param.block, self.param.block_enc);
             let mut a_ext = vec![f.zero(); self.param.block_enc];
             for i in 0..self.param.nwqrow {
                 layout_aext_into(self.param, i, a, &mut a_ext, f);
-                interp_a.interpolate(&mut a_ext);
+                interp_block.interpolate(&mut a_ext);
                 let a_req = blas::gather(idx, &a_ext[self.param.dblock..]);
 
                 // Accumulate yc += A[i] \otimes W[i].
@@ -312,26 +437,98 @@ impl<'a> LigeroVerifier<'a> {
             }
         }
 
-        let yp = self.interpolate_req_columns(
-            self.param.dblock,
-            idx,
-            &proof.y_dot,
-            make_interpolator,
-            f,
-        );
+        let yp =
+            self.interpolate_req_columns(self.param.dblock, idx, &proof.y_dot, interp_dblock, f);
         blas::equal(&yp, &yc)
+    }
+
+    /// Parallel counterpart to [`Self::dot_check`], used only by [`Self::verify_prepared`].
+    /// `interp_block` and `interp_dblock` share one interpolator type because both come from
+    /// the same [`PreparedInterpolators`].
+    #[allow(clippy::too_many_arguments)]
+    fn dot_check_prepared<
+        const W: usize,
+        F: RuntimeField<W> + core_algebra::SerializableField + Sync,
+        I: Interpolator<W, F> + Sync,
+    >(
+        &self,
+        idx: &[usize],
+        a: &[F::E],
+        proof: &LigeroProof<W, F>,
+        interp_block: &I,
+        interp_dblock: &I,
+        f: &F,
+    ) -> bool
+    where
+        F::E: Send + Sync,
+    {
+        let yc = self.dot_check_row_sum(idx, a, proof, interp_block, f);
+        let yp =
+            self.interpolate_req_columns(self.param.dblock, idx, &proof.y_dot, interp_dblock, f);
+        blas::equal(&yp, &yc)
+    }
+
+    /// Computes the dot-opening row accumulator, splitting large inputs across scoped threads.
+    #[allow(clippy::too_many_arguments)]
+    fn dot_check_row_sum<
+        const W: usize,
+        F: RuntimeField<W> + core_algebra::SerializableField + Sync,
+        I: Interpolator<W, F> + Sync,
+    >(
+        &self,
+        idx: &[usize],
+        a: &[F::E],
+        proof: &LigeroProof<W, F>,
+        interp_block: &I,
+        f: &F,
+    ) -> Vec<F::E>
+    where
+        F::E: Send + Sync,
+    {
+        let mut yc = proof.req
+            [self.param.idot * self.param.nreq..(self.param.idot + 1) * self.param.nreq]
+            .to_vec();
+
+        let param = *self.param;
+        let available = thread::available_parallelism()
+            .map(NonZeroUsize::get)
+            .unwrap_or(1);
+        let workers = dot_check_worker_count(available, param.nwqrow, param.block_enc);
+
+        if workers <= 1 {
+            let mut a_ext = vec![f.zero(); param.block_enc];
+            for i in 0..param.nwqrow {
+                dot_check_accumulate_row(
+                    &param,
+                    i,
+                    idx,
+                    a,
+                    &proof.req,
+                    interp_block,
+                    &mut a_ext,
+                    &mut yc,
+                    f,
+                );
+            }
+        } else {
+            let partial =
+                dot_check_row_sum_parallel(&param, workers, idx, a, &proof.req, interp_block, f);
+            blas::add(&mut yc, &partial, f);
+        }
+
+        yc
     }
 
     fn quadratic_check<
         const W: usize,
         F: RuntimeField<W> + core_algebra::SerializableField,
-        IF: InterpolatorFactory<W, F>,
+        I: Interpolator<W, F>,
     >(
         &self,
         idx: &[usize],
         u_quad: &[F::E],
         proof: &LigeroProof<W, F>,
-        make_interpolator: &IF,
+        interp_dblock: &I,
         f: &F,
     ) -> bool {
         // The IQUAD blinding row with coefficient 1
@@ -376,8 +573,223 @@ impl<'a> LigeroVerifier<'a> {
         yquad.extend_from_slice(&proof.y_quad_2);
 
         // Interpolate y_quad at the opened columns
-        let yp = self.interpolate_req_columns(self.param.dblock, idx, &yquad, make_interpolator, f);
+        let yp = self.interpolate_req_columns(self.param.dblock, idx, &yquad, interp_dblock, f);
 
         blas::equal(&yp, &yc)
+    }
+}
+
+/// Minimum tableau row-elements (`row_count * block_enc`) per `dot_check_prepared` worker;
+/// below this, thread spawn/join overhead isn't worth it.
+const DOT_CHECK_MIN_ELEMENTS_PER_WORKER: usize = 4096;
+
+/// Number of worker threads for `dot_check_prepared`'s row loop: bounded by available
+/// parallelism, row count and total work (i.e., small proofs stay serial).
+fn dot_check_worker_count(
+    available_parallelism: usize,
+    row_count: usize,
+    block_enc: usize,
+) -> usize {
+    let total_elements = row_count.saturating_mul(block_enc);
+    available_parallelism
+        .min(row_count)
+        .min(total_elements / DOT_CHECK_MIN_ELEMENTS_PER_WORKER)
+        .max(1)
+}
+
+/// Splits `row_count` rows into `workers` contiguous, ascending, non-overlapping ranges that
+/// together cover `0..row_count`. The first `row_count % workers` ranges get one extra row, so
+/// sizes differ by at most one. Requires `workers >= 1`.
+fn dot_check_row_ranges(row_count: usize, workers: usize) -> Vec<Range<usize>> {
+    debug_assert!(workers >= 1, "dot_check_row_ranges requires workers >= 1");
+    let base = row_count / workers;
+    let remainder = row_count % workers;
+    let mut ranges = Vec::with_capacity(workers);
+    let mut start = 0;
+    for w in 0..workers {
+        let len = base + usize::from(w < remainder);
+        let end = start + len;
+        ranges.push(start..end);
+        start = end;
+    }
+    ranges
+}
+
+/// Applies tableau row `i`'s contribution (`A[i] (x) W[i]`, gathered at the opened columns) to
+/// `acc`. Shared by `dot_check_row_sum`'s serial loop and the parallel workers in
+/// `dot_check_row_sum_parallel` below so both compute identical arithmetic.
+#[allow(clippy::too_many_arguments)]
+fn dot_check_accumulate_row<const W: usize, F: RuntimeField<W>, I: Interpolator<W, F>>(
+    param: &LigeroParam,
+    i: usize,
+    idx: &[usize],
+    a: &[F::E],
+    req: &[F::E],
+    interp_block: &I,
+    a_ext: &mut [F::E],
+    acc: &mut [F::E],
+    f: &F,
+) {
+    layout_aext_into(param, i, a, a_ext, f);
+    interp_block.interpolate(a_ext);
+    let row = &req[(i + param.iw) * param.nreq..(i + param.iw + 1) * param.nreq];
+    for position in 0..idx.len() {
+        f.fma(&mut acc[position], &a_ext[param.dblock + idx[position]], &row[position]);
+    }
+}
+
+/// Computes `sum_{i in 0..param.nwqrow} A[i] (x) W[i]` (the same quantity `dot_check`'s serial
+/// loop accumulates), splitting the rows into `workers` ranges (see `dot_check_row_ranges`)
+/// and running each on a [`std::thread::scope`] worker. The partials sums are added back in
+/// ascending row-range order, so the result never depends on thread scheduling.
+#[allow(clippy::too_many_arguments)]
+fn dot_check_row_sum_parallel<
+    const W: usize,
+    F: RuntimeField<W> + Sync,
+    I: Interpolator<W, F> + Sync,
+>(
+    param: &LigeroParam,
+    workers: usize,
+    idx: &[usize],
+    a: &[F::E],
+    req: &[F::E],
+    interp_block: &I,
+    f: &F,
+) -> Vec<F::E>
+where
+    F::E: Send + Sync,
+{
+    let ranges = dot_check_row_ranges(param.nwqrow, workers);
+    let partials: Vec<Vec<F::E>> = thread::scope(|scope| {
+        // The calling thread takes the first range itself instead of spawning a worker for it.
+        let handles: Vec<_> = ranges
+            .iter()
+            .skip(1)
+            .map(|range| {
+                scope.spawn(move || {
+                    let mut acc = vec![f.zero(); idx.len()];
+                    let mut a_ext = vec![f.zero(); param.block_enc];
+                    for i in range.clone() {
+                        dot_check_accumulate_row(
+                            param,
+                            i,
+                            idx,
+                            a,
+                            req,
+                            interp_block,
+                            &mut a_ext,
+                            &mut acc,
+                            f,
+                        );
+                    }
+                    acc
+                })
+            })
+            .collect();
+
+        let caller_range = &ranges[0];
+        let mut caller_acc = vec![f.zero(); idx.len()];
+        let mut caller_a_ext = vec![f.zero(); param.block_enc];
+        for i in caller_range.clone() {
+            dot_check_accumulate_row(
+                param,
+                i,
+                idx,
+                a,
+                req,
+                interp_block,
+                &mut caller_a_ext,
+                &mut caller_acc,
+                f,
+            );
+        }
+
+        // `handles` preserves creation order regardless of completion order, so this stays in
+        // ascending row-range order.
+        std::iter::once(caller_acc)
+            .chain(
+                handles
+                    .into_iter()
+                    .map(|handle| handle.join().expect("dot-check worker thread panicked")),
+            )
+            .collect()
+    });
+
+    let mut total = vec![f.zero(); idx.len()];
+    for partial in &partials {
+        blas::add(&mut total, partial, f);
+    }
+    total
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{dot_check_row_ranges, dot_check_worker_count};
+
+    #[test]
+    fn worker_count_is_one_with_a_single_available_core() {
+        assert_eq!(dot_check_worker_count(1, 1000, 100_000), 1);
+    }
+
+    #[test]
+    fn worker_count_is_one_with_zero_or_one_row() {
+        assert_eq!(dot_check_worker_count(8, 0, 100_000), 1);
+        assert_eq!(dot_check_worker_count(8, 1, 100_000), 1);
+    }
+
+    #[test]
+    fn worker_count_never_exceeds_row_count() {
+        assert_eq!(dot_check_worker_count(8, 3, 1_000_000), 3);
+    }
+
+    #[test]
+    fn worker_count_respects_minimum_work_threshold() {
+        // Just under one work unit (4096 elements): stays serial.
+        assert_eq!(dot_check_worker_count(8, 1, 4095), 1);
+        // Exactly enough total work for 2 units, but only 1 row to split: capped by row_count.
+        assert_eq!(dot_check_worker_count(8, 1, 8192), 1);
+        // 2 rows, 4096 elements each: 2 work units, 2 rows, plenty of cores.
+        assert_eq!(dot_check_worker_count(8, 2, 4096), 2);
+    }
+
+    #[test]
+    fn worker_count_uses_saturating_arithmetic() {
+        // row_count * block_enc would overflow usize::MAX; must not panic.
+        assert_eq!(dot_check_worker_count(8, usize::MAX, usize::MAX), 8);
+    }
+
+    #[test]
+    fn row_ranges_cover_all_rows_without_overlap_or_gaps() {
+        for row_count in [0, 1, 2, 5, 7, 10, 100] {
+            for workers in 1..=8 {
+                let ranges = dot_check_row_ranges(row_count, workers);
+                assert_eq!(ranges.len(), workers);
+                let mut next = 0;
+                for range in &ranges {
+                    assert_eq!(range.start, next, "gap or overlap before {range:?}");
+                    next = range.end;
+                }
+                assert_eq!(next, row_count, "ranges must cover 0..row_count exactly");
+            }
+        }
+    }
+
+    #[test]
+    fn row_ranges_sizes_differ_by_at_most_one() {
+        let uneven_lens: Vec<usize> = dot_check_row_ranges(10, 3)
+            .iter()
+            .map(|r| r.len())
+            .collect();
+        assert_eq!(uneven_lens, vec![4, 3, 3]);
+
+        let even_lens: Vec<usize> = dot_check_row_ranges(5, 5).iter().map(|r| r.len()).collect();
+        assert_eq!(even_lens, vec![1, 1, 1, 1, 1]);
+    }
+
+    #[test]
+    fn row_ranges_more_workers_than_rows_yields_trailing_empty_ranges() {
+        let ranges = dot_check_row_ranges(2, 5);
+        let lens: Vec<usize> = ranges.iter().map(|r| r.len()).collect();
+        assert_eq!(lens, vec![1, 1, 0, 0, 0]);
     }
 }

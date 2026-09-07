@@ -45,6 +45,8 @@ testonly = [
     "circuits-mac-gf128/testonly",
     "runtime-algebra/testonly",
 ]
+# Excluded from normal builds.
+statement-bench = []
 
 [dev-dependencies]
 core-proto = { path = "../../../core/proto" }

@@ -26,3 +26,7 @@ circuits-bit-plucker = { path = "../../../circuits/bit_plucker" }
 circuits-boolean = { path = "../../../circuits/boolean" }
 compile-logic = { path = "../../../compile/logic" }
 zstd = "0.13"
+
+[features]
+# Excluded from normal builds.
+statement-bench = ["mdoc-zk-circuits/statement-bench"]

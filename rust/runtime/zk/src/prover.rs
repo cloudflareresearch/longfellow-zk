@@ -60,6 +60,7 @@ impl<const W: usize, F: ZkField<W>> ZkProver<W, F> {
             self.circuit.raw.ninput
         );
 
+        let phase = util::phase_guard!("zk.witness_pad");
         let n_witness = self.circuit.raw.ninput - self.circuit.raw.npublic_input;
         assert_eq!(witness_only.len(), n_witness, "witness length mismatch");
 
@@ -75,6 +76,7 @@ impl<const W: usize, F: ZkField<W>> ZkProver<W, F> {
         witness.extend(pad_witness);
 
         let lqc = crate::common::setup_lqc(n_witness, &self.circuit);
+        drop(phase);
 
         let ligero_param = runtime_ligero::param::LigeroParam::new(
             witness.len(),
@@ -149,28 +151,37 @@ impl<const W: usize, F: ZkField<W>> ZkProver<W, F> {
         // for the sumcheck prover.
         let mut ts_sumcheck_prover = tsp.clone();
 
-        let in_layers = runtime_sumcheck::eval_circuit(inputs_and_witnesses, &self.circuit, ctx.f)
-            .map_err(|e| format!("eval_circuit failed: {e}"))?;
+        let in_layers = {
+            let _phase = util::phase_guard!("sumcheck.eval_circuit");
+            runtime_sumcheck::eval_circuit(inputs_and_witnesses, &self.circuit, ctx.f)
+                .map_err(|e| format!("eval_circuit failed: {e}"))?
+        };
 
-        let (proof, aux) = sumcheck_prove_core(
-            in_layers,
-            &commit_info.pad,
-            &self.circuit,
-            &mut ts_sumcheck_prover,
-            ctx.f,
-        );
+        let (proof, aux) = {
+            let _phase = util::phase_guard!("sumcheck.gkr_transcript");
+            sumcheck_prove_core(
+                in_layers,
+                &commit_info.pad,
+                &self.circuit,
+                &mut ts_sumcheck_prover,
+                ctx.f,
+            )
+        };
 
         // The prover does not need the RHS constants vector `b` and can discard it,
         // since it is public and computed by the verifier during verification.
-        let (a, b) = crate::symbolic_sumcheck_verifier::symbolic_sumcheck_verifier_core(
-            n_witness,
-            &public_inputs,
-            &self.circuit,
-            &proof,
-            Some(&aux),
-            tsp,
-            ctx.f,
-        );
+        let (a, b) = {
+            let _phase = util::phase_guard!("zk.constraints");
+            crate::symbolic_sumcheck_verifier::symbolic_sumcheck_verifier_core(
+                n_witness,
+                &public_inputs,
+                &self.circuit,
+                &proof,
+                Some(&aux),
+                tsp,
+                ctx.f,
+            )
+        };
 
         let statement_hash = crate::common::DEFAULT_STATEMENT_HASH;
 

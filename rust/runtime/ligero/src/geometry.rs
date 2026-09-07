@@ -107,3 +107,94 @@ pub fn optimize_geometry<const W: usize, F: RuntimeField<W>, IF: InterpolatorFac
 
     best_block_enc
 }
+
+/// Splits witness rows at the subfield boundary. A row is compact only when it lies
+/// entirely within the subfield prefix (its end at or before the boundary); quadratic
+/// rows always use the full field.
+fn compact_and_full_rows(param: &LigeroParam, subfield_boundary: usize) -> (usize, usize) {
+    let compact_rows = (subfield_boundary / param.w).min(param.nwrow);
+    let full_rows = param.nwqrow - compact_rows;
+    (compact_rows, full_rows)
+}
+
+/// Like `estimate_proof_size`, but charges rows entirely within the subfield prefix at
+/// `k_subfield_bytes` and all other rows (including any row straddling the boundary) at
+/// `k_bytes`.
+///
+/// This estimates element payloads only, not the length prefixes written for
+/// compact/full runs in the response encoding.
+pub fn estimate_proof_size_with_boundary<
+    const W: usize,
+    F: RuntimeField<W>,
+    IF: InterpolatorFactory<W, F>,
+>(
+    nw: usize,
+    nq: usize,
+    subfield_boundary: usize,
+    config: LigeroConfig,
+    k_bytes: usize,
+    k_subfield_bytes: usize,
+    make_interpolator: &IF,
+) -> Option<usize> {
+    let param = LigeroParam::try_new::<W, F, _>(nw, nq, config, make_interpolator)?;
+    let (compact_rows, full_rows) = compact_and_full_rows(&param, subfield_boundary);
+
+    let mut sz = DIGEST_LEN; // sizeof(Digest)
+    sz += merkle_path_length_digests(param.geom.mc_pathlen, param.geom.nreq) * DIGEST_LEN;
+    sz += param.geom.block * k_bytes;
+    sz += param.geom.dblock * k_bytes;
+    sz += (param.geom.dblock - param.w) * k_bytes;
+    sz += param.geom.nreq * NONCE_LEN; // nonces
+    // `estimate_proof_size` charges every opened row at the compact price.
+    // Here, only compact rows use `k_subfield_bytes`; the rest use `k_bytes`.
+    sz += compact_rows * param.geom.nreq * k_subfield_bytes;
+    sz += full_rows * param.geom.nreq * k_bytes;
+    sz += 3 * param.geom.nreq * k_bytes;
+
+    Some(sz)
+}
+
+/// Like `optimize_geometry`, but selects `block_enc` using
+/// `estimate_proof_size_with_boundary`'s boundary-aware cost function.
+#[allow(clippy::too_many_arguments)]
+pub fn optimize_geometry_with_boundary<
+    const W: usize,
+    F: RuntimeField<W>,
+    IF: InterpolatorFactory<W, F>,
+>(
+    nw: usize,
+    nq: usize,
+    subfield_boundary: usize,
+    rateinv: usize,
+    nreq: usize,
+    k_bytes: usize,
+    k_subfield_bytes: usize,
+    make_interpolator: &IF,
+) -> usize {
+    let mut min_proof_size = usize::MAX;
+    let mut best_block_enc = 0;
+
+    for e in 100..=8192 {
+        let config = LigeroConfig {
+            rateinv,
+            nreq,
+            block_enc: e,
+        };
+        if let Some(proof_size) = estimate_proof_size_with_boundary::<W, F, IF>(
+            nw,
+            nq,
+            subfield_boundary,
+            config,
+            k_bytes,
+            k_subfield_bytes,
+            make_interpolator,
+        ) {
+            if proof_size < min_proof_size {
+                min_proof_size = proof_size;
+                best_block_enc = e;
+            }
+        }
+    }
+
+    best_block_enc
+}

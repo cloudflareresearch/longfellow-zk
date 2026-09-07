@@ -26,6 +26,9 @@ use crate::{
     mso_attribute::concrete::FieldLocator,
 };
 
+// Enforced before CBOR decoding to bound credential parsing work.
+pub const MAX_CREDENTIAL_BYTES: usize = 8192;
+
 #[derive(Clone, Debug)]
 pub struct ParsedAttr {
     pub name: Vec<u8>,
@@ -90,6 +93,10 @@ pub enum MdocParseError {
     UnknownField(String),
     UnsupportedEncoding,
     TooBig,
+    CredentialTooLarge {
+        actual: usize,
+        max: usize,
+    },
     ArithmeticOverflow(&'static str),
 }
 
@@ -116,6 +123,10 @@ impl core::fmt::Display for MdocParseError {
                 write!(f, "MSO encoding is not supported by the circuit")
             }
             Self::TooBig => write!(f, "MSO exceeds the circuit's SHA-256 capacity"),
+            Self::CredentialTooLarge { actual, max } => write!(
+                f,
+                "credential is {actual} bytes, exceeding the {max}-byte limit"
+            ),
             Self::ArithmeticOverflow(context) => {
                 write!(f, "arithmetic overflow while computing {context}")
             }
@@ -131,6 +142,13 @@ pub fn parse_mdoc<N: Nat<4>>(
     doc_type: &str,
 ) -> Result<ParsedMdoc<N>, MdocParseError> {
     use sha2::{Digest, Sha256};
+
+    if mdoc.len() > MAX_CREDENTIAL_BYTES {
+        return Err(MdocParseError::CredentialTooLarge {
+            actual: mdoc.len(),
+            max: MAX_CREDENTIAL_BYTES,
+        });
+    }
 
     let mut root_parser = CborParser::new(mdoc);
     let root = root_parser
@@ -725,10 +743,11 @@ mod tests {
     use sha2::{Digest, Sha256};
 
     use super::{
-        compute_transcript_hash, parse_mdoc, parse_signature, required_map_value,
-        validate_mso_layout, MdocParseError,
+        compute_transcript_hash, compute_witness, extract_attrs, parse_mdoc, parse_signature,
+        required_map_value, validate_mso_layout, MdocParseError, MAX_CREDENTIAL_BYTES,
     };
     use crate::cbor::{
+        append_bytes_len, append_text_len,
         constants::{K_COSE_SIGN1_SIGNING_HEADER, K_DEVICE_AUTHENTICATION_HEADER},
         parse::CborParser,
     };
@@ -784,6 +803,41 @@ mod tests {
                 context: "root mdoc",
                 ..
             })
+        ));
+    }
+
+    #[test]
+    fn truncated_mdoc_returns_an_error() {
+        // A map header claiming one entry with nothing following it.
+        assert!(matches!(
+            parse_mdoc::<CompileNat<4>>(&[0xa1], &[], ""),
+            Err(MdocParseError::Cbor {
+                context: "root mdoc",
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn oversized_credential_is_rejected_before_decoding() {
+        let oversized = vec![0u8; MAX_CREDENTIAL_BYTES + 1];
+        assert_eq!(
+            parse_mdoc::<CompileNat<4>>(&oversized, &[], "").unwrap_err(),
+            MdocParseError::CredentialTooLarge {
+                actual: MAX_CREDENTIAL_BYTES + 1,
+                max: MAX_CREDENTIAL_BYTES,
+            }
+        );
+    }
+
+    #[test]
+    fn credential_at_the_size_limit_is_not_rejected_for_size() {
+        // Not a valid mdoc, but it must fail CBOR decoding rather than the
+        // size check, proving the boundary itself (== max) is accepted.
+        let at_limit = vec![0u8; MAX_CREDENTIAL_BYTES];
+        assert!(!matches!(
+            parse_mdoc::<CompileNat<4>>(&at_limit, &[], ""),
+            Err(MdocParseError::CredentialTooLarge { .. })
         ));
     }
 
@@ -852,6 +906,32 @@ mod tests {
     }
 
     #[test]
+    fn short_issuer_auth_array_is_rejected() {
+        // issuerAuth with only 2 elements: no payload or signature slot.
+        let mut issuer_auth = vec![0x82u8]; // array(2)
+        issuer_auth.push(0x40); // bytes(0)
+        issuer_auth.push(0x40); // bytes(0)
+
+        let mut issuer_signed = vec![0xa1u8]; // map(1)
+        issuer_signed.extend_from_slice(&encoded_text("issuerAuth"));
+        issuer_signed.extend_from_slice(&issuer_auth);
+
+        let mut doc0 = vec![0xa1u8]; // map(1)
+        doc0.extend_from_slice(&encoded_text("issuerSigned"));
+        doc0.extend_from_slice(&issuer_signed);
+
+        let mut root = vec![0xa1u8]; // map(1)
+        root.extend_from_slice(&encoded_text("documents"));
+        root.push(0x81); // array(1)
+        root.extend_from_slice(&doc0);
+
+        assert!(matches!(
+            parse_mdoc::<CompileNat<4>>(&root, &[], ""),
+            Err(MdocParseError::MissingField("issuerAuth payload"))
+        ));
+    }
+
+    #[test]
     fn transcript_hash_uses_u32_lengths() {
         // An empty docType gives a fixed 27-byte overhead in DeviceAuthentication.
         let transcript = vec![0; 65_536 - 27];
@@ -870,5 +950,233 @@ mod tests {
         let expected = Sha256::digest(&expected_preimage).to_vec();
 
         assert_eq!(actual, expected);
+    }
+
+    // Builds one IssuerSignedItem field (a text key plus an arbitrary
+    // pre-encoded CBOR value) at the end of `buf`, returning the key's start
+    // offset and the pair's total byte length. Offsets/lengths are read back
+    // from `buf.len()` as they are built, independent of the parser under
+    // test, so they serve as a trustworthy expectation for compute_witness.
+    fn push_field(buf: &mut Vec<u8>, key: &str, encoded_value: &[u8]) -> (usize, usize) {
+        let start = buf.len();
+        append_text_len(buf, key.len());
+        buf.extend_from_slice(key.as_bytes());
+        buf.extend_from_slice(encoded_value);
+        (start, buf.len() - start)
+    }
+
+    fn encoded_bytes(content: &[u8]) -> Vec<u8> {
+        let mut out = Vec::new();
+        append_bytes_len(&mut out, content.len());
+        out.extend_from_slice(content);
+        out
+    }
+
+    fn encoded_text(content: &str) -> Vec<u8> {
+        let mut out = Vec::new();
+        append_text_len(&mut out, content.len());
+        out.extend_from_slice(content.as_bytes());
+        out
+    }
+
+    #[test]
+    fn compute_witness_supports_non_canonical_field_order() {
+        // Physical order is the reverse of canonical order
+        // (digestID, random, elementIdentifier, elementValue), proving
+        // compute_witness locates fields by name instead of position.
+        let mut item_map = vec![0xa4u8]; // map(4)
+        let (ev_start, ev_len) = push_field(&mut item_map, "elementValue", &encoded_bytes(&[1, 2]));
+        let (ei_start, ei_len) =
+            push_field(&mut item_map, "elementIdentifier", &encoded_text("attr"));
+        let (rand_start, rand_len) =
+            push_field(&mut item_map, "random", &encoded_bytes(&[0xaa; 8]));
+        let (did_start, did_len) = push_field(&mut item_map, "digestID", &[0x00]);
+
+        let mut item_tag_bytes = vec![0xd8, 0x18];
+        append_bytes_len(&mut item_tag_bytes, item_map.len());
+        item_tag_bytes.extend_from_slice(&item_map);
+
+        let mut inner_parser = CborParser::new(&item_map);
+        let inner_map = inner_parser
+            .parse_exact()
+            .expect("hand-built item map must parse");
+
+        let mut value_digests_bytes = vec![0xa1u8];
+        value_digests_bytes.extend_from_slice(&encoded_text("ns1"));
+        value_digests_bytes.push(0xa1); // map(1): {0: bstr(32)}
+        value_digests_bytes.push(0x00);
+        value_digests_bytes.extend_from_slice(&encoded_bytes(&[0xbb; 32]));
+        let mut vd_parser = CborParser::new(&value_digests_bytes);
+        let value_digests = vd_parser
+            .parse_exact()
+            .expect("hand-built value_digests must parse");
+
+        let witness = compute_witness(
+            b"attr".to_vec(),
+            vec![1, 2],
+            &item_tag_bytes,
+            &inner_map,
+            &value_digests,
+            "ns1",
+        )
+        .expect("non-canonical field order must still parse");
+
+        assert_eq!(witness.name, b"attr");
+        // permutation packs (slot3<<6 | slot2<<4 | slot1<<2 | slot0), where
+        // each slotN is the physical position of canonical field N. Here
+        // digestID is physically last (3), random third (2),
+        // elementIdentifier second (1), elementValue first (0):
+        // (0<<6)|(1<<4)|(2<<2)|3 = 0x1b.
+        assert_eq!(witness.field_locator.permutation, 0x1b);
+
+        let prefix_len = item_tag_bytes.len() - item_map.len();
+        let expected_offsets = [
+            prefix_len + ev_start,
+            prefix_len + ei_start,
+            prefix_len + rand_start,
+            prefix_len + did_start,
+        ];
+        let expected_lengths = [ev_len, ei_len, rand_len, did_len];
+        assert_eq!(witness.field_locator.slot_position, expected_offsets);
+        assert_eq!(witness.field_locator.length, expected_lengths);
+
+        // Independent structural check: the fields tile the item exactly.
+        let last = expected_offsets[3] + expected_lengths[3];
+        assert_eq!(last, item_tag_bytes.len());
+    }
+
+    #[test]
+    fn duplicate_field_inside_issuer_signed_item_is_rejected() {
+        // Exactly 4 pairs (so the length check passes), but "digestID"
+        // appears twice and "random" is missing.
+        let mut item_map = vec![0xa4u8];
+        push_field(&mut item_map, "digestID", &[0x00]);
+        push_field(&mut item_map, "digestID", &[0x01]);
+        push_field(&mut item_map, "elementIdentifier", &encoded_text("attr"));
+        push_field(&mut item_map, "elementValue", &encoded_bytes(&[1, 2]));
+
+        let mut item_tag_bytes = vec![0xd8, 0x18];
+        append_bytes_len(&mut item_tag_bytes, item_map.len());
+        item_tag_bytes.extend_from_slice(&item_map);
+
+        let mut inner_parser = CborParser::new(&item_map);
+        let inner_map = inner_parser
+            .parse_exact()
+            .expect("hand-built item map must parse");
+        let mut vd_parser = CborParser::new(&[0xa0]);
+        let value_digests = vd_parser.parse_exact().expect("empty map must parse");
+
+        assert_eq!(
+            compute_witness(
+                b"attr".to_vec(),
+                vec![1, 2],
+                &item_tag_bytes,
+                &inner_map,
+                &value_digests,
+                "ns1",
+            )
+            .unwrap_err(),
+            MdocParseError::DuplicateField("IssuerSignedItem.digestID")
+        );
+    }
+
+    #[test]
+    fn unknown_field_inside_issuer_signed_item_is_rejected() {
+        let mut item_map = vec![0xa4u8];
+        push_field(&mut item_map, "digestID", &[0x00]);
+        push_field(&mut item_map, "random", &encoded_bytes(&[0xaa; 8]));
+        push_field(&mut item_map, "elementIdentifier", &encoded_text("attr"));
+        push_field(&mut item_map, "somethingElse", &encoded_bytes(&[1, 2]));
+
+        let mut item_tag_bytes = vec![0xd8, 0x18];
+        append_bytes_len(&mut item_tag_bytes, item_map.len());
+        item_tag_bytes.extend_from_slice(&item_map);
+
+        let mut inner_parser = CborParser::new(&item_map);
+        let inner_map = inner_parser
+            .parse_exact()
+            .expect("hand-built item map must parse");
+        let mut vd_parser = CborParser::new(&[0xa0]);
+        let value_digests = vd_parser.parse_exact().expect("empty map must parse");
+
+        assert_eq!(
+            compute_witness(
+                b"attr".to_vec(),
+                vec![1, 2],
+                &item_tag_bytes,
+                &inner_map,
+                &value_digests,
+                "ns1",
+            )
+            .unwrap_err(),
+            MdocParseError::UnknownField("somethingElse".to_string())
+        );
+    }
+
+    #[test]
+    fn duplicate_namespace_is_rejected() {
+        // issuerSigned.nameSpaces with the same namespace key twice.
+        let mut name_spaces = vec![0xa2u8];
+        name_spaces.extend_from_slice(&encoded_text("ns1"));
+        name_spaces.push(0x80); // empty array
+        name_spaces.extend_from_slice(&encoded_text("ns1"));
+        name_spaces.push(0x80); // empty array
+
+        let mut issuer_signed_bytes = vec![0xa1u8];
+        issuer_signed_bytes.extend_from_slice(&encoded_text("nameSpaces"));
+        issuer_signed_bytes.extend_from_slice(&name_spaces);
+
+        let mut is_parser = CborParser::new(&issuer_signed_bytes);
+        let issuer_signed = is_parser
+            .parse_exact()
+            .expect("hand-built issuerSigned must parse");
+        let mut vd_parser = CborParser::new(&[0xa0]);
+        let value_digests = vd_parser.parse_exact().expect("empty map must parse");
+
+        assert_eq!(
+            extract_attrs(&issuer_signed, &issuer_signed_bytes, &value_digests).unwrap_err(),
+            MdocParseError::DuplicateField("documents[0].issuerSigned.nameSpaces namespace")
+        );
+    }
+
+    #[test]
+    fn missing_digest_in_value_digests_is_rejected() {
+        // A well-formed item whose digestID has no corresponding entry in
+        // the (empty) valueDigests table for its namespace.
+        let mut item_map = vec![0xa4u8];
+        push_field(&mut item_map, "digestID", &[0x00]);
+        push_field(&mut item_map, "random", &encoded_bytes(&[0xaa; 8]));
+        push_field(&mut item_map, "elementIdentifier", &encoded_text("attr"));
+        push_field(&mut item_map, "elementValue", &encoded_bytes(&[1, 2]));
+
+        let mut item_tag_bytes = vec![0xd8, 0x18];
+        append_bytes_len(&mut item_tag_bytes, item_map.len());
+        item_tag_bytes.extend_from_slice(&item_map);
+
+        let mut inner_parser = CborParser::new(&item_map);
+        let inner_map = inner_parser
+            .parse_exact()
+            .expect("hand-built item map must parse");
+        // value_digests has namespace "ns1" but no digestID 0 entry.
+        let mut value_digests_bytes = vec![0xa1u8];
+        value_digests_bytes.extend_from_slice(&encoded_text("ns1"));
+        value_digests_bytes.push(0xa0);
+        let mut vd_parser = CborParser::new(&value_digests_bytes);
+        let value_digests = vd_parser
+            .parse_exact()
+            .expect("hand-built value_digests must parse");
+
+        assert_eq!(
+            compute_witness(
+                b"attr".to_vec(),
+                vec![1, 2],
+                &item_tag_bytes,
+                &inner_map,
+                &value_digests,
+                "ns1",
+            )
+            .unwrap_err(),
+            MdocParseError::MissingField("attribute digest in MSO")
+        );
     }
 }

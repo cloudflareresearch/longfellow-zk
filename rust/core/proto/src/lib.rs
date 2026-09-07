@@ -34,4 +34,6 @@ pub fn sane_logw(logw: usize) -> bool {
 
 pub use circuit::{CircuitGeometry, FieldID};
 pub use core_algebra::SerializableField;
-pub use layer::{canonical_term, compare_term, Layer, Term, TermDelta};
+pub use layer::{
+    canonical_term, compare_term, Layer, Term, TermCheckpoint, TermDelta, CHECKPOINT_INTERVAL,
+};

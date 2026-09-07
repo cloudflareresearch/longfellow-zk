@@ -1,6 +1,3 @@
-use std::cell::Cell;
-
-use core_algebra::SerializableField;
 // Copyright 2026 Google LLC.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
@@ -14,13 +11,20 @@ use core_algebra::SerializableField;
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+
+use std::cell::Cell;
+
+use core_algebra::SerializableField;
 use runtime_algebra::{
     gf2_128::Gf2_128RuntimeField, lch14_reed_solomon::Lch14InterpolatorFactory,
-    subfield::BinarySubfield, ElementOf, Interpolator, RuntimeField, Subfield, SupportsSampling,
+    subfield::BinarySubfield, AlgebraicField, ElementOf, Interpolator, RuntimeField, Subfield,
+    SupportsSampling,
 };
 use runtime_ligero::{
-    LigeroCommitment, LigeroConfig, LigeroError, LigeroLinearConstraint, LigeroParam, LigeroProof,
-    LigeroProver, LigeroQuadraticConstraint, LigeroVerifier,
+    estimate_proof_size, estimate_proof_size_with_boundary, optimize_geometry,
+    optimize_geometry_with_boundary, LigeroCommitment, LigeroConfig, LigeroError,
+    LigeroLinearConstraint, LigeroParam, LigeroProof, LigeroProver, LigeroQuadraticConstraint,
+    LigeroVerifier, PreparedInterpolators,
 };
 use runtime_merkle::{Digest, MerkleError};
 use runtime_random::{RandomEngine, Transcript};
@@ -162,7 +166,7 @@ impl<'a, const W: usize, F: RuntimeField<W> + core_algebra::SupportsU64Conversio
 #[allow(clippy::too_many_arguments)]
 fn ligero_test<
     const W: usize,
-    F: RuntimeField<W> + SerializableField + SupportsSampling<W>,
+    F: RuntimeField<W> + SerializableField + SupportsSampling<W> + Sync,
     IF: runtime_algebra::interpolator::InterpolatorFactory<W, F>,
     SF: Subfield<E = ElementOf<F>>,
 >(
@@ -174,7 +178,10 @@ fn ligero_test<
     nreq: usize,
     nl: usize,
     block_enc: usize,
-) {
+) where
+    ElementOf<F>: Send + Sync,
+    IF::Interpolator: Sync,
+{
     let param = LigeroParam::new(
         nw,
         nq,
@@ -296,6 +303,29 @@ fn ligero_test<
         buf_prover, buf_verifier_back,
         "Prover and verifier_back transcripts differ!"
     );
+
+    let prepared = PreparedInterpolators::new(&param, &make_interpolator);
+    let mut ts_verifier_prepared = Transcript::new(b"test");
+    let mut verifier_prepared = LigeroVerifier::new(&mut ts_verifier_prepared, &param);
+    verifier_prepared.receive_commitment(&commitment);
+    let verify_res_prepared = verifier_prepared.verify_prepared(
+        &b,
+        &commitment,
+        &proof,
+        &llterm,
+        &hash_of_ligero_statement,
+        &lqc,
+        &prepared,
+        f,
+    );
+    assert_eq!(verify_res_prepared, Ok(()));
+
+    let buf_verifier_prepared = ts_verifier_prepared.bytes(256);
+    assert_eq!(
+        buf_prover, buf_verifier_prepared,
+        "Prover and verifier_prepared transcripts differ!"
+    );
+
 }
 
 fn test_ligero_verifier_failures_generic<
@@ -589,6 +619,356 @@ fn test_ligero_p256() {
     test_ligero_verifier_failures_generic(&make_slow_rs, &f, &sf);
 }
 
+/// `PreparedInterpolators` is meant to be built once per `LigeroParam` and reused across many
+/// proofs; this checks that reuse doesn't corrupt state across verifications by verifying
+/// several independently generated proofs with a single shared instance.
+#[test]
+fn test_ligero_prepared_interpolators_reused_across_proofs() {
+    let f = Gf2_128RuntimeField::new();
+    let sf = BinarySubfield::new(&core_algebra::proto::GF2_16_BASIS_V1);
+    let make_interpolator = Lch14InterpolatorFactory::new(&f, &sf);
+
+    let nw = 300;
+    let nq = 30;
+    let nreq = 18;
+    let nl = 7;
+    let param = LigeroParam::new(
+        nw,
+        nq,
+        LigeroConfig {
+            rateinv: 4,
+            nreq,
+            block_enc: 256,
+        },
+        &make_interpolator,
+    );
+
+    // Built once, ahead of the loop, and reused for every proof below.
+    let prepared = PreparedInterpolators::new(&param, &make_interpolator);
+
+    for seed in [7u64, 99u64, 4242u64] {
+        let mut rng = SimpleRng { state: seed };
+
+        let mut w = vec![f.zero(); nw];
+        let mut a = vec![f.zero(); nw];
+        for i in 0..nw {
+            w[i] = f.sample(|buf| rng.bytes(buf));
+            a[i] = f.sample(|buf| rng.bytes(buf));
+        }
+
+        let mut lqc = vec![LigeroQuadraticConstraint { x: 0, y: 0, z: 0 }; nq];
+        for i in 0..nq {
+            lqc[i].z = 2 * i + 1;
+            lqc[i].x = 2 * (((rng.state as usize) % nw) / 2);
+            rng.state = rng.state.wrapping_add(1);
+            lqc[i].y = 2 * (((rng.state as usize) % nw) / 2);
+            rng.state = rng.state.wrapping_add(1);
+            w[lqc[i].z] = f.mulf(&w[lqc[i].x], &w[lqc[i].y]);
+        }
+
+        let mut llterm = Vec::new();
+        let mut b = vec![f.zero(); nl];
+        for w_idx in 0..nw {
+            let term = LigeroLinearConstraint {
+                c: w_idx % nl,
+                w: w_idx,
+                k: a[w_idx],
+            };
+            llterm.push(term);
+            b[w_idx % nl] = f.subf(&b[w_idx % nl], &f.mulf(&w[w_idx], &a[w_idx]));
+        }
+
+        let mut ts_prover = Transcript::new(b"test_reused");
+        let (prover, commitment) = LigeroProver::commit(
+            0,
+            &w,
+            param,
+            &mut ts_prover,
+            &lqc,
+            &make_interpolator,
+            &mut rng,
+            &f,
+            &sf,
+        );
+
+        let hash_of_ligero_statement = Digest {
+            data: [
+                0xba, 0xad, 0xf0, 0x0d, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0,
+            ],
+        };
+        let proof = prover.prove(
+            &b,
+            &mut ts_prover,
+            &llterm,
+            &hash_of_ligero_statement,
+            &lqc,
+            &make_interpolator,
+            &f,
+        );
+
+        let mut ts_verifier = Transcript::new(b"test_reused");
+        let mut verifier = LigeroVerifier::new(&mut ts_verifier, &param);
+        verifier.receive_commitment(&commitment);
+        let verify_res = verifier.verify_prepared(
+            &b,
+            &commitment,
+            &proof,
+            &llterm,
+            &hash_of_ligero_statement,
+            &lqc,
+            &prepared,
+            &f,
+        );
+        assert_eq!(
+            verify_res,
+            Ok(()),
+            "seed {seed} failed to verify with reused prepared interpolators"
+        );
+        assert_eq!(
+            ts_prover.bytes(256),
+            ts_verifier.bytes(256),
+            "seed {seed}: prover and verifier transcripts differ"
+        );
+    }
+}
+
+/// A corrupted linear constraint must fail `dot_check`'s row loop whether the bad row is the
+/// first or the last one processed, under whatever worker count this geometry naturally
+/// selects (see `dot_check_worker_count`).
+#[test]
+fn test_ligero_verify_prepared_dot_check_failure_in_first_or_last_row() {
+    let f = Gf2_128RuntimeField::new();
+    let sf = BinarySubfield::new(&core_algebra::proto::GF2_16_BASIS_V1);
+    let make_interpolator = Lch14InterpolatorFactory::new(&f, &sf);
+
+    let nw = 300;
+    let nq = 30;
+    let nreq = 18;
+    let nl = 7;
+    let param = LigeroParam::new(
+        nw,
+        nq,
+        LigeroConfig {
+            rateinv: 4,
+            nreq,
+            block_enc: 256,
+        },
+        &make_interpolator,
+    );
+    // Enough witness rows that index 0 and nw - 1 below land in different tableau rows.
+    assert!(
+        param.nwqrow > 4,
+        "test geometry must have enough rows for first/last witnesses to land in different rows"
+    );
+
+    let mut rng = SimpleRng { state: 100 };
+
+    let mut w = vec![f.zero(); nw];
+    let mut a = vec![f.zero(); nw];
+    for i in 0..nw {
+        w[i] = f.sample(|buf| rng.bytes(buf));
+        a[i] = f.sample(|buf| rng.bytes(buf));
+    }
+
+    let mut lqc = vec![LigeroQuadraticConstraint { x: 0, y: 0, z: 0 }; nq];
+    for i in 0..nq {
+        lqc[i].z = 3 * i + 2;
+        lqc[i].x = 3 * i;
+        lqc[i].y = 3 * i + 1;
+        w[lqc[i].z] = f.mulf(&w[lqc[i].x], &w[lqc[i].y]);
+    }
+
+    let mut llterm = Vec::new();
+    let mut b = vec![f.zero(); nl];
+    for w_idx in 0..nw {
+        let term = LigeroLinearConstraint {
+            c: w_idx % nl,
+            w: w_idx,
+            k: a[w_idx],
+        };
+        llterm.push(term);
+        b[w_idx % nl] = f.subf(&b[w_idx % nl], &f.mulf(&w[w_idx], &a[w_idx]));
+    }
+
+    let mut ts_prover = Transcript::new(b"test");
+    let (prover, commitment) = LigeroProver::commit(
+        0,
+        &w,
+        param,
+        &mut ts_prover,
+        &lqc,
+        &make_interpolator,
+        &mut rng,
+        &f,
+        &sf,
+    );
+
+    let hash_of_ligero_statement = Digest {
+        data: [
+            0xba, 0xad, 0xf0, 0x0d, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0,
+        ],
+    };
+    let proof = prover.prove(
+        &b,
+        &mut ts_prover,
+        &llterm,
+        &hash_of_ligero_statement,
+        &lqc,
+        &make_interpolator,
+        &f,
+    );
+
+    let prepared = PreparedInterpolators::new(&param, &make_interpolator);
+
+    // Corrupt the first witness's coefficient (tableau row 0) and the last one (a later row),
+    // and check dot_check catches it either way.
+    for &corrupt_idx in &[0usize, nw - 1] {
+        let mut bad_llterm = llterm.clone();
+        bad_llterm[corrupt_idx].k = f.addf(&bad_llterm[corrupt_idx].k, &f.one());
+
+        let mut ts_verifier = Transcript::new(b"test");
+        let mut verifier = LigeroVerifier::new(&mut ts_verifier, &param);
+        verifier.receive_commitment(&commitment);
+        let verify_res = verifier.verify_prepared(
+            &b,
+            &commitment,
+            &proof,
+            &bad_llterm,
+            &hash_of_ligero_statement,
+            &lqc,
+            &prepared,
+            &f,
+        );
+        assert_eq!(
+            verify_res,
+            Err(LigeroError::DotCheckFailed),
+            "corrupt_idx={corrupt_idx}: expected DotCheckFailed"
+        );
+    }
+}
+
+/// Bigger geometry than the test above: enough row-work for `dot_check_worker_count` to pick
+/// more than one worker when the host reports multiple cores (on a single-core host it still
+/// runs serially). Either way, a corrupted row must still be caught.
+#[test]
+fn test_ligero_verify_prepared_dot_check_failure_with_parallel_capable_geometry() {
+    let f = Gf2_128RuntimeField::new();
+    let sf = BinarySubfield::new(&core_algebra::proto::GF2_16_BASIS_V1);
+    let make_interpolator = Lch14InterpolatorFactory::new(&f, &sf);
+
+    let nw = 3000;
+    let nq = 300;
+    let nreq = 189;
+    let nl = 7;
+    let param = LigeroParam::new(
+        nw,
+        nq,
+        LigeroConfig {
+            rateinv: 4,
+            nreq,
+            block_enc: 4096,
+        },
+        &make_interpolator,
+    );
+    // Sufficient (not exact) condition for `dot_check_worker_count` to pick more than one
+    // worker: comfortably more than two work units of row elements, and more than one row.
+    assert!(
+        param.nwqrow >= 2 && param.nwqrow.saturating_mul(param.block_enc) >= 4 * 4096,
+        "test geometry must have enough row work for more than one dot-check worker on hosts \
+         reporting at least 2 available cores"
+    );
+
+    let mut rng = SimpleRng { state: 100 };
+
+    let mut w = vec![f.zero(); nw];
+    let mut a = vec![f.zero(); nw];
+    for i in 0..nw {
+        w[i] = f.sample(|buf| rng.bytes(buf));
+        a[i] = f.sample(|buf| rng.bytes(buf));
+    }
+
+    let mut lqc = vec![LigeroQuadraticConstraint { x: 0, y: 0, z: 0 }; nq];
+    for i in 0..nq {
+        lqc[i].z = 2 * i + 1;
+        lqc[i].x = 2 * (((rng.state as usize) % nw) / 2);
+        rng.state = rng.state.wrapping_add(1);
+        lqc[i].y = 2 * (((rng.state as usize) % nw) / 2);
+        rng.state = rng.state.wrapping_add(1);
+        w[lqc[i].z] = f.mulf(&w[lqc[i].x], &w[lqc[i].y]);
+    }
+
+    let mut llterm = Vec::new();
+    let mut b = vec![f.zero(); nl];
+    for w_idx in 0..nw {
+        let term = LigeroLinearConstraint {
+            c: w_idx % nl,
+            w: w_idx,
+            k: a[w_idx],
+        };
+        llterm.push(term);
+        b[w_idx % nl] = f.subf(&b[w_idx % nl], &f.mulf(&w[w_idx], &a[w_idx]));
+    }
+
+    let mut ts_prover = Transcript::new(b"test");
+    let (prover, commitment) = LigeroProver::commit(
+        0,
+        &w,
+        param,
+        &mut ts_prover,
+        &lqc,
+        &make_interpolator,
+        &mut rng,
+        &f,
+        &sf,
+    );
+
+    let hash_of_ligero_statement = Digest {
+        data: [
+            0xba, 0xad, 0xf0, 0x0d, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0,
+        ],
+    };
+    let proof = prover.prove(
+        &b,
+        &mut ts_prover,
+        &llterm,
+        &hash_of_ligero_statement,
+        &lqc,
+        &make_interpolator,
+        &f,
+    );
+
+    let prepared = PreparedInterpolators::new(&param, &make_interpolator);
+
+    // Corrupt a witness near the start and one near the end, so the bad row falls in a
+    // different worker range regardless of exactly how the rows get split.
+    for &corrupt_idx in &[0usize, nw - 1] {
+        let mut bad_llterm = llterm.clone();
+        bad_llterm[corrupt_idx].k = f.addf(&bad_llterm[corrupt_idx].k, &f.one());
+
+        let mut ts_verifier = Transcript::new(b"test");
+        let mut verifier = LigeroVerifier::new(&mut ts_verifier, &param);
+        verifier.receive_commitment(&commitment);
+        let verify_res = verifier.verify_prepared(
+            &b,
+            &commitment,
+            &proof,
+            &bad_llterm,
+            &hash_of_ligero_statement,
+            &lqc,
+            &prepared,
+            &f,
+        );
+        assert_eq!(
+            verify_res,
+            Err(LigeroError::DotCheckFailed),
+            "corrupt_idx={corrupt_idx}: expected DotCheckFailed"
+        );
+    }
+}
+
 #[test]
 fn test_cpp_roundtrip_gf2_128() {
     let data = include_bytes!("ligero_test_vector.bin");
@@ -750,5 +1130,129 @@ fn test_cpp_roundtrip_gf2_128() {
     assert_eq!(
         rust_proof_bytes, cpp_proof_bytes,
         "Rust proof bytes do not match C++ proof bytes!"
+    );
+}
+
+#[test]
+fn estimate_proof_size_with_boundary_treats_crossing_and_quadratic_rows_as_full_field() {
+    let f = Gf2_128RuntimeField::new();
+    let sf = BinarySubfield::new(&core_algebra::proto::GF2_16_BASIS_V1);
+    let make_interpolator = Lch14InterpolatorFactory::new(&f, &sf);
+
+    let nw = 3000;
+    let nq = 300;
+    let rateinv = 7;
+    let nreq = 132;
+    // Creates both compact and full-field witness rows.
+    let subfield_boundary = 2000;
+    let k_bytes = 16;
+    let k_subfield_bytes = 2;
+
+    let config = LigeroConfig {
+        rateinv,
+        nreq,
+        block_enc: 4096,
+    };
+    let param = LigeroParam::new(nw, nq, config, &make_interpolator);
+    // Mirrors the estimator's own row split, using only the public
+    // `LigeroParam` fields it is built from.
+    let compact_rows = (subfield_boundary / param.w).min(param.nwrow);
+    let full_rows = param.nwqrow - compact_rows;
+    assert!(
+        compact_rows > 0,
+        "expected at least one fully compact witness row"
+    );
+    assert!(
+        full_rows > param.nqtriples * 3,
+        "expected at least one full-field witness row in addition to the quadratic rows"
+    );
+
+    let boundary_aware = estimate_proof_size_with_boundary::<2, _, _>(
+        nw,
+        nq,
+        subfield_boundary,
+        config,
+        k_bytes,
+        k_subfield_bytes,
+        &make_interpolator,
+    )
+    .unwrap();
+    // The existing estimator assumes every row is compact.
+    let all_compact_estimate = estimate_proof_size::<2, _, _>(
+        nw,
+        nq,
+        config,
+        k_bytes,
+        k_subfield_bytes,
+        &make_interpolator,
+    )
+    .unwrap();
+
+    let expected_delta = full_rows * param.geom.nreq * (k_bytes - k_subfield_bytes);
+    assert_eq!(boundary_aware - all_compact_estimate, expected_delta);
+}
+
+#[test]
+fn optimize_geometry_with_boundary_selection_is_no_worse_than_blind_selection() {
+    let f = Gf2_128RuntimeField::new();
+    let sf = BinarySubfield::new(&core_algebra::proto::GF2_16_BASIS_V1);
+    let make_interpolator = Lch14InterpolatorFactory::new(&f, &sf);
+
+    let nw = 3000;
+    let nq = 300;
+    let rateinv = 7;
+    let nreq = 132;
+    let subfield_boundary = 2000;
+    let k_bytes = 16;
+    let k_subfield_bytes = 2;
+
+    let all_compact_block_enc = optimize_geometry::<2, _, _>(
+        nw,
+        nq,
+        rateinv,
+        nreq,
+        k_bytes,
+        k_subfield_bytes,
+        &make_interpolator,
+    );
+    let boundary_block_enc = optimize_geometry_with_boundary::<2, _, _>(
+        nw,
+        nq,
+        subfield_boundary,
+        rateinv,
+        nreq,
+        k_bytes,
+        k_subfield_bytes,
+        &make_interpolator,
+    );
+    assert_ne!(
+        all_compact_block_enc, 0,
+        "all-compact optimizer must find a feasible geometry"
+    );
+    assert_ne!(
+        boundary_block_enc, 0,
+        "boundary-aware optimizer must find a feasible geometry for this (nw, nq)"
+    );
+
+    let score = |block_enc: usize| {
+        estimate_proof_size_with_boundary::<2, _, _>(
+            nw,
+            nq,
+            subfield_boundary,
+            LigeroConfig {
+                rateinv,
+                nreq,
+                block_enc,
+            },
+            k_bytes,
+            k_subfield_bytes,
+            &make_interpolator,
+        )
+        .unwrap()
+    };
+
+    assert!(
+        score(boundary_block_enc) <= score(all_compact_block_enc),
+        "boundary-aware selection ({boundary_block_enc}) must not score worse than all-compact selection ({all_compact_block_enc}) under the corrected estimator"
     );
 }

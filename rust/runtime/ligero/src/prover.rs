@@ -75,16 +75,19 @@ impl<
             debug_assert!(sf.contains(val), "element not in subfield");
         }
 
-        let tableau = layout(
-            subfield_boundary,
-            witness,
-            &param,
-            quadratic_constraints,
-            make_interpolator,
-            rng,
-            f,
-            sf,
-        );
+        let tableau = {
+            let _phase = util::phase_guard!("ligero.encode");
+            layout(
+                subfield_boundary,
+                witness,
+                &param,
+                quadratic_constraints,
+                make_interpolator,
+                rng,
+                f,
+                sf,
+            )
+        };
 
         let len = f.serialized_size_bytes();
         let mut update_leaf_hash = |j: usize, sha: &mut sha2::Sha256| {
@@ -98,7 +101,10 @@ impl<
         };
 
         // Merkle commitment
-        let (mc, root) = commit(param.block_enc - param.dblock, rng, &mut update_leaf_hash);
+        let (mc, root) = {
+            let _phase = util::phase_guard!("ligero.merkle_commit");
+            commit(param.block_enc - param.dblock, rng, &mut update_leaf_hash)
+        };
         let commitment = LigeroCommitment { root };
 
         // P -> V
@@ -216,25 +222,34 @@ impl<
         ts.write_ligero_statement(hash_of_ligero_statement);
 
         // V -> P
-        let y_ldt = self.low_degree_proof(&ts.gen_uldt(&self.param, f), f);
+        let y_ldt = {
+            let _phase = util::phase_guard!("ligero.ldt");
+            self.low_degree_proof(&ts.gen_uldt(&self.param, f), f)
+        };
 
         // V -> P
         let nl = linear_evals.len();
         let alphal = ts.gen_alphal(nl, f);
         let alphaq = ts.gen_alphaq(&self.param, f);
 
-        let a = inner_product_vector(
-            &self.param,
-            linear_constraints,
-            &alphal,
-            quadratic_constraints,
-            &alphaq,
-            f,
-        );
-        let y_dot = self.dot_proof(&a, make_interpolator, f);
+        let y_dot = {
+            let _phase = util::phase_guard!("ligero.dot");
+            let a = inner_product_vector(
+                &self.param,
+                linear_constraints,
+                &alphal,
+                quadratic_constraints,
+                &alphaq,
+                f,
+            );
+            self.dot_proof(&a, make_interpolator, f)
+        };
 
         // V -> P
-        let (y_quad_0, y_quad_2) = self.quadratic_proof(&ts.gen_uquad(&self.param, f), f);
+        let (y_quad_0, y_quad_2) = {
+            let _phase = util::phase_guard!("ligero.quad");
+            self.quadratic_proof(&ts.gen_uquad(&self.param, f), f)
+        };
 
         // P -> V
         ts.write_elt_field_slice(&y_ldt, f);
@@ -245,9 +260,15 @@ impl<
         // V -> P
         let idx = ts.gen_idx(&self.param);
 
-        let req = self.gather_opened_columns(&idx);
+        let req = {
+            let _phase = util::phase_guard!("ligero.column_open");
+            self.gather_opened_columns(&idx)
+        };
 
-        let merkle = open(&self.mc, &idx);
+        let merkle = {
+            let _phase = util::phase_guard!("ligero.merkle_open");
+            open(&self.mc, &idx)
+        };
 
         // P -> V (final message) - Omitted to match C++ behavior
 

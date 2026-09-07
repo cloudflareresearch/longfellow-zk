@@ -1,0 +1,26 @@
+[package]
+name = "mole-zk-compile"
+version = "0.1.0"
+edition = "2021"
+
+[lints]
+workspace = true
+
+[dependencies]
+core-algebra = { path = "../../../core/algebra" }
+core-proto = { path = "../../../core/proto" }
+compile-algebra = { path = "../../../compile/algebra" }
+compile-logic = { path = "../../../compile/logic" }
+compile-compiler = { path = "../../../compile/compiler" }
+runtime-algebra = { path = "../../../runtime/algebra" }
+runtime-ligero = { path = "../../../runtime/ligero" }
+runtime-proto = { path = "../../../runtime/proto" }
+circuits-bitvec = { path = "../../../circuits/bitvec" }
+circuits-analog-adder = { path = "../../../circuits/analog_adder" }
+mole-zk-circuits = { path = "../circuits" }
+
+[dev-dependencies]
+# Only for the predicate circuit's boundary-invariant test, which
+# cross-checks the SHA-derived witness's wire footprint against mdoc's
+# plucker-width and SHA-block-count constants.
+mdoc-zk-circuits = { path = "../../mdoc_zk/circuits" }

@@ -20,6 +20,7 @@ mod eval;
 mod hash_compile;
 mod hash_eval;
 mod mdoc_hash_corruptors;
+mod mdoc_parse_hardening;
 mod mdoc_signature_corruptors;
 mod mso_attribute_compile;
 mod mso_attribute_corruptors;

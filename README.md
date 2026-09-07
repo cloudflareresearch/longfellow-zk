@@ -13,6 +13,14 @@ The Longfellow library enables the construction of  zero-knowledge protocols con
 
 It is named after the bridge outside the Google Cambridge office.
 
+## Changes in this Fork
+
+This fork extends Longfellow's Rust implementation with a prototype implementation
+for a [MOLE (Moderation of Unlinkable Endorsements)](https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/) 
+application, including circuits, prover and verifier APIs, performance tooling and protocol-preserving verifier optimizations.
+The upstream C++ implementation is unchanged. 
+See [`rust/README.md`](rust/README.md#changes-in-this-fork) for more details.
+
 # Security Reviews
 
 This project is currently undergoing two independent security reviews by panels of academic and industry experts in the field. Their reports are available in the [Project documentation/Reviews](https://google.github.io/longfellow-zk/docs/reviews/) page.

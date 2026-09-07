@@ -68,6 +68,7 @@ fn verify_layer<const W: usize, F: ZkField<W>>(
     constants: &[ElementOf<F>],
     lagrange_basis: &runtime_sumcheck::LagrangeBasis<3, W, F>,
     transcript: &mut Transcript,
+    bind_quad_strategy: &impl BindQuadStrategy<W, F>,
     f: &F,
 ) {
     let (alpha, beta) = transcript.begin_layer(f);
@@ -94,7 +95,7 @@ fn verify_layer<const W: usize, F: ZkField<W>>(
 
     let bound_quad = match aux {
         Some(aux_data) => aux_data.bound_quad[ly].clone(),
-        None => bind_quad(clr, constants, claims_state, &alpha, &beta, &lchal_hc, f),
+        None => bind_quad_strategy.bind(clr, constants, claims_state, &alpha, &beta, &lchal_hc, f),
     };
 
     let term0 = f.mulf(&bound_quad, &plr.claims[1]);
@@ -184,12 +185,63 @@ fn input_constraint<const W: usize, F: ZkField<W>>(
 }
 
 pub fn symbolic_sumcheck_verifier_core<const W: usize, F: ZkField<W>>(
+    pad_index: usize,
+    pub_inputs: &[ElementOf<F>],
+    circuit: &Circuit<F>,
+    proof: &SumcheckProof<W, F>,
+    aux: Option<&SumcheckProofAux<W, F>>,
+    transcript: &mut Transcript,
+    f: &F,
+) -> (Vec<LigeroLinearConstraint<W, F>>, Vec<ElementOf<F>>) {
+    symbolic_sumcheck_verifier_core_with(
+        pad_index,
+        pub_inputs,
+        circuit,
+        proof,
+        aux,
+        transcript,
+        &SerialBindQuad,
+        f,
+    )
+}
+
+pub fn symbolic_sumcheck_verifier_core_parallel<const W: usize, F: ZkField<W> + Sync>(
+    pad_index: usize,
+    pub_inputs: &[ElementOf<F>],
+    circuit: &Circuit<F>,
+    proof: &SumcheckProof<W, F>,
+    aux: Option<&SumcheckProofAux<W, F>>,
+    transcript: &mut Transcript,
+    f: &F,
+) -> (Vec<LigeroLinearConstraint<W, F>>, Vec<ElementOf<F>>)
+where
+    ElementOf<F>: Send + Sync,
+{
+    symbolic_sumcheck_verifier_core_with(
+        pad_index,
+        pub_inputs,
+        circuit,
+        proof,
+        aux,
+        transcript,
+        &ParallelBindQuad,
+        f,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn symbolic_sumcheck_verifier_core_with<
+    const W: usize,
+    F: ZkField<W>,
+    B: BindQuadStrategy<W, F>,
+>(
     mut pad_index: usize,
     pub_inputs: &[ElementOf<F>],
     circuit: &Circuit<F>,
     proof: &SumcheckProof<W, F>,
     aux: Option<&SumcheckProofAux<W, F>>,
     transcript: &mut Transcript,
+    bind_quad_strategy: &B,
     f: &F,
 ) -> (Vec<LigeroLinearConstraint<W, F>>, Vec<ElementOf<F>>) {
     let mut a = Vec::new();
@@ -240,6 +292,7 @@ pub fn symbolic_sumcheck_verifier_core<const W: usize, F: ZkField<W>>(
             &circuit.raw.constants,
             &lagrange_basis,
             transcript,
+            bind_quad_strategy,
             f,
         );
     }
@@ -261,6 +314,57 @@ pub fn symbolic_sumcheck_verifier_core<const W: usize, F: ZkField<W>>(
     );
 
     (a, b)
+}
+
+trait BindQuadStrategy<const W: usize, F: ZkField<W>> {
+    #[allow(clippy::too_many_arguments)]
+    fn bind(
+        &self,
+        layer: &core_proto::circuit::Layer<F>,
+        constants: &[ElementOf<F>],
+        claims: &ClaimsState<W, F>,
+        alpha: &ElementOf<F>,
+        beta: &ElementOf<F>,
+        hc: &[Vec<ElementOf<F>>; 2],
+        f: &F,
+    ) -> ElementOf<F>;
+}
+
+struct SerialBindQuad;
+
+impl<const W: usize, F: ZkField<W>> BindQuadStrategy<W, F> for SerialBindQuad {
+    fn bind(
+        &self,
+        layer: &core_proto::circuit::Layer<F>,
+        constants: &[ElementOf<F>],
+        claims: &ClaimsState<W, F>,
+        alpha: &ElementOf<F>,
+        beta: &ElementOf<F>,
+        hc: &[Vec<ElementOf<F>>; 2],
+        f: &F,
+    ) -> ElementOf<F> {
+        bind_quad(layer, constants, claims, alpha, beta, hc, f)
+    }
+}
+
+struct ParallelBindQuad;
+
+impl<const W: usize, F: ZkField<W> + Sync> BindQuadStrategy<W, F> for ParallelBindQuad
+where
+    ElementOf<F>: Send + Sync,
+{
+    fn bind(
+        &self,
+        layer: &core_proto::circuit::Layer<F>,
+        constants: &[ElementOf<F>],
+        claims: &ClaimsState<W, F>,
+        alpha: &ElementOf<F>,
+        beta: &ElementOf<F>,
+        hc: &[Vec<ElementOf<F>>; 2],
+        f: &F,
+    ) -> ElementOf<F> {
+        bind_quad_parallel(layer, constants, claims, alpha, beta, hc, f)
+    }
 }
 
 fn bind_quad<const W: usize, F: ZkField<W>>(
@@ -290,4 +394,33 @@ fn bind_quad<const W: usize, F: ZkField<W>>(
     }
 
     equad.scalar()
+}
+
+fn bind_quad_parallel<const W: usize, F: ZkField<W> + Sync>(
+    clr: &core_proto::circuit::Layer<F>,
+    constants: &[ElementOf<F>],
+    claims: &ClaimsState<W, F>,
+    alpha: &ElementOf<F>,
+    beta: &ElementOf<F>,
+    hc: &[Vec<ElementOf<F>>; 2],
+    f: &F,
+) -> ElementOf<F>
+where
+    ElementOf<F>: Send + Sync,
+{
+    runtime_sumcheck::hquad::bind_gh_all_parallel(
+        clr,
+        constants,
+        claims.logv,
+        claims.nv,
+        &claims.hc[0],
+        &claims.hc[1],
+        alpha,
+        clr.logw(),
+        clr.nw(),
+        &hc[0],
+        &hc[1],
+        beta,
+        f,
+    )
 }

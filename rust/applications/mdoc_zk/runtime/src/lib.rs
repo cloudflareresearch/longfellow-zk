@@ -19,6 +19,8 @@ pub(crate) mod mac;
 pub mod proto;
 pub mod prover;
 pub mod provider;
+#[cfg(feature = "statement-bench")]
+pub mod statement_bench;
 pub(crate) mod utils;
 pub mod verifier;
 pub mod zk_spec;

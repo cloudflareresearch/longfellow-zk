@@ -143,6 +143,7 @@ impl<const W: usize, F: ZkField<W>> ZkVerifier<W, F> {
             ctx.make_interpolator,
         );
         let mut lv = runtime_ligero::LigeroVerifier::new(tv, &ligero_param);
+        let _phase = util::phase_guard!("zk.recv_commitment");
         lv.receive_commitment(&zkp.com);
     }
 
@@ -192,18 +193,24 @@ impl<const W: usize, F: ZkField<W>> ZkVerifier<W, F> {
         // Initialize Fiat-Shamir transcript with the sumcheck statement here, rather than
         // relying on sumcheck_verifier (since ZkVerifier calls symbolic_sumcheck_verifier_core
         // directly instead of standard sumcheck verification).
-        tv.write_sumcheck_statement(&self.circuit, &pub_inputs, ctx.f);
+        {
+            let _phase = util::phase_guard!("zk.sumcheck_fiat_shamir");
+            tv.write_sumcheck_statement(&self.circuit, &pub_inputs, ctx.f);
+        }
 
         let n_witness = self.circuit.raw.ninput - self.circuit.raw.npublic_input;
-        let (a, b) = crate::symbolic_sumcheck_verifier::symbolic_sumcheck_verifier_core(
-            n_witness,
-            &pub_inputs,
-            &self.circuit,
-            &zkp.sumcheck_proof,
-            None,
-            tv,
-            ctx.f,
-        );
+        let (a, b) = {
+            let _phase = util::phase_guard!("zk.verifier_constraints");
+            crate::symbolic_sumcheck_verifier::symbolic_sumcheck_verifier_core(
+                n_witness,
+                &pub_inputs,
+                &self.circuit,
+                &zkp.sumcheck_proof,
+                None,
+                tv,
+                ctx.f,
+            )
+        };
 
         let statement_hash = crate::common::DEFAULT_STATEMENT_HASH;
 
@@ -226,6 +233,161 @@ impl<const W: usize, F: ZkField<W>> ZkVerifier<W, F> {
             &lqc,
             ctx.make_interpolator,
             ctx.f,
+        )
+        .map_err(|e| ZkVerificationError::LigeroVerification(format!("{e:?}")))
+    }
+}
+
+/// Retains per-circuit Ligero setup across proof verifications.
+pub struct PreparedZkVerifier<'a, const W: usize, F: ZkField<W>, IF: InterpolatorFactory<W, F>> {
+    verifier: &'a ZkVerifier<W, F>,
+    ctx: &'a ZkContext<'a, W, F, IF>,
+    ligero_param: LigeroParam,
+    lqc: Vec<runtime_ligero::param::LigeroQuadraticConstraint>,
+    prepared: runtime_ligero::param::PreparedInterpolators<IF::Interpolator>,
+}
+
+impl<'a, const W: usize, F: ZkField<W>, IF: InterpolatorFactory<W, F>>
+    PreparedZkVerifier<'a, W, F, IF>
+{
+    /// Precomputes Ligero setup for `verifier` under `ctx`, so it is done once for however many
+    /// proofs are subsequently checked with [`Self::verify`].
+    pub fn new(verifier: &'a ZkVerifier<W, F>, ctx: &'a ZkContext<'a, W, F, IF>) -> Self {
+        assert!(
+            verifier.circuit.raw.ninput >= verifier.circuit.raw.npublic_input,
+            "npublic_input ({}) exceeds ninput ({})",
+            verifier.circuit.raw.npublic_input,
+            verifier.circuit.raw.ninput
+        );
+
+        let n_witness = verifier.circuit.raw.ninput - verifier.circuit.raw.npublic_input;
+        let pad_sz = crate::circuit_pad::CircuitPad::pad_size::<W, F>(&verifier.circuit);
+        let ligero_param = LigeroParam::new(
+            n_witness + pad_sz,
+            verifier.circuit.raw.layers.len(),
+            verifier.config,
+            ctx.make_interpolator,
+        );
+        let lqc = crate::common::setup_lqc(n_witness, &verifier.circuit);
+        let prepared =
+            runtime_ligero::param::PreparedInterpolators::new(&ligero_param, ctx.make_interpolator);
+        for layer in &verifier.circuit.raw.layers {
+            let _ = layer.checkpoints();
+        }
+
+        Self {
+            verifier,
+            ctx,
+            ligero_param,
+            lqc,
+            prepared,
+        }
+    }
+
+    /// Same geometry as [`ZkVerifier::geometry`], read from the precomputed `LigeroParam`.
+    pub fn geometry(&self) -> runtime_proto::ZkProofGeometry {
+        let sc_geom = runtime_proto::sumcheck::SumcheckProofGeometry {
+            logw_layers: self
+                .verifier
+                .circuit
+                .raw
+                .layers
+                .iter()
+                .map(core_proto::Layer::logw)
+                .collect(),
+        };
+        runtime_proto::ZkProofGeometry {
+            sc_geom,
+            com_geom: self.ligero_param.geom,
+        }
+    }
+
+    /// Replays commitment transmission from P to V.
+    pub fn recv_commitment(&self, zkp: &ZkProof<W, F>, tv: &mut Transcript) {
+        let mut lv = runtime_ligero::LigeroVerifier::new(tv, &self.ligero_param);
+        let _phase = util::phase_guard!("zk.recv_commitment");
+        lv.receive_commitment(&zkp.com);
+    }
+
+    /// Verifies a ZK proof against public inputs and circuit, reusing the interpolators built
+    /// in [`Self::new`] rather than calling the factory again.
+    ///
+    /// Requires `Sync`/`Send` because [`runtime_ligero::LigeroVerifier::verify_prepared`] may
+    /// run the Ligero dot-product check across multiple threads.
+    pub fn verify(
+        &self,
+        pub_inputs: Vec<ElementOf<F>>,
+        zkp: &ZkProof<W, F>,
+        tv: &mut Transcript,
+    ) -> Result<(), ZkVerificationError>
+    where
+        F: Sync,
+        ElementOf<F>: Send + Sync,
+        IF::Interpolator: Sync,
+    {
+        let circuit = &self.verifier.circuit;
+
+        if pub_inputs.len() != circuit.raw.npublic_input {
+            return Err(ZkVerificationError::PublicInputLengthMismatch {
+                expected: circuit.raw.npublic_input,
+                actual: pub_inputs.len(),
+            });
+        }
+        if zkp.sumcheck_proof.layers.len() != circuit.raw.layers.len() {
+            return Err(ZkVerificationError::SumcheckProofLayerMismatch {
+                expected: circuit.raw.layers.len(),
+                actual: zkp.sumcheck_proof.layers.len(),
+            });
+        }
+        for (ly, (plr, clr)) in zkp
+            .sumcheck_proof
+            .layers
+            .iter()
+            .zip(&circuit.raw.layers)
+            .enumerate()
+        {
+            if plr.hp[0].len() != clr.logw() || plr.hp[1].len() != clr.logw() {
+                return Err(ZkVerificationError::SumcheckProofRoundMismatch {
+                    layer: ly,
+                    expected: clr.logw(),
+                    actual: plr.hp[0].len(),
+                });
+            }
+        }
+
+        // See the note in `ZkVerifier::verify` on why the sumcheck statement is written here
+        // rather than left to sumcheck_verifier.
+        {
+            let _phase = util::phase_guard!("zk.sumcheck_fiat_shamir");
+            tv.write_sumcheck_statement(circuit, &pub_inputs, self.ctx.f);
+        }
+
+        let n_witness = circuit.raw.ninput - circuit.raw.npublic_input;
+        let (a, b) = {
+            let _phase = util::phase_guard!("zk.verifier_constraints");
+            crate::symbolic_sumcheck_verifier::symbolic_sumcheck_verifier_core_parallel(
+                n_witness,
+                &pub_inputs,
+                circuit,
+                &zkp.sumcheck_proof,
+                None,
+                tv,
+                self.ctx.f,
+            )
+        };
+
+        let statement_hash = crate::common::DEFAULT_STATEMENT_HASH;
+
+        let mut lv = runtime_ligero::LigeroVerifier::new(tv, &self.ligero_param);
+        lv.verify_prepared(
+            &b,
+            &zkp.com,
+            &zkp.com_proof,
+            &a,
+            &statement_hash,
+            &self.lqc,
+            &self.prepared,
+            self.ctx.f,
         )
         .map_err(|e| ZkVerificationError::LigeroVerification(format!("{e:?}")))
     }

@@ -233,6 +233,32 @@ impl Clone for LigeroParam {
 
 impl Copy for LigeroParam {}
 
+/// The `block -> block_enc` and `dblock -> block_enc` interpolators a Ligero
+/// verification needs, built once instead of on every use.
+///
+/// `I` is generic (rather than fixed to a factory's associated type) so this
+/// can hold either a bare interpolator or a shared one (e.g. `Arc<...>`).
+pub struct PreparedInterpolators<I> {
+    pub block: I,
+    pub dblock: I,
+}
+
+impl<I> PreparedInterpolators<I> {
+    /// Builds both interpolators via `make_interpolator`, sized for `param`.
+    pub fn new<const W: usize, F: RuntimeField<W>, IF>(
+        param: &LigeroParam,
+        make_interpolator: &IF,
+    ) -> Self
+    where
+        IF: InterpolatorFactory<W, F, Interpolator = I>,
+    {
+        Self {
+            block: make_interpolator.make(param.block, param.block_enc),
+            dblock: make_interpolator.make(param.dblock, param.block_enc),
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct LigeroLinearConstraint<const W: usize, F: RuntimeField<W>> {
     pub c: usize,

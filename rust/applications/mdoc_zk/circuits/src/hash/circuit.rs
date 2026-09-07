@@ -31,10 +31,21 @@ use crate::{
 
 pub type HashIndex<L> = Bitvec<L, K_HASH_INDEX_BITS>;
 
-#[derive(Clone)]
 pub struct HashBytes<L: Logic, const N: usize> {
     pub value: [V8<L>; N],
     pub len: HashIndex<L>,
+}
+// Implemented manually, like circuits_bitvec::Bitvec, to avoid the standard
+// derive adding an unnecessary `L: Clone` bound: L is the logic type (e.g.
+// EvalLogic or the compiler's IR logic), which does not need to be Clone for
+// a bitvector of its wires to be cloned.
+impl<L: Logic, const N: usize> Clone for HashBytes<L, N> {
+    fn clone(&self) -> Self {
+        Self {
+            value: self.value.clone(),
+            len: self.len.clone(),
+        }
+    }
 }
 
 pub type AttrPreimageBytes<L> = crate::mso_attribute::circuit::AttrSlice<L, K_ATTR_PREIMAGE_LEN>;
@@ -133,7 +144,13 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_mso_sha256_hash(
+    /// Asserts that `preimage` (padded to `given.nblocks` blocks) hashes to
+    /// `given.issuer_sig_e`. Exposed independently of
+    /// `assert_valid_presentation` so a caller that does not need doc_type
+    /// or device-key checking (see `assert_mso_doc_type`/
+    /// `assert_mso_device_key`) can compose just this, `assert_mso_validity`,
+    /// and `assert_attributes` instead.
+    pub fn assert_mso_sha256_hash(
         &self,
         given: &Given<L>,
         derived: &Derived<L>,
@@ -195,7 +212,7 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_mso_doc_type(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
+    pub fn assert_mso_doc_type(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
         let zz = self.bv.zero::<8>();
 
         let (doc_type_shifted, shift_assertions) = self.shift_preimage(
@@ -249,7 +266,12 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_mso_validity(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
+    /// Asserts `validFrom <= given.now <= validUntil`, read out of
+    /// `preimage` at `given.valid_from_offset_in_preimage`/
+    /// `valid_until_offset_in_preimage`. See `assert_mso_sha256_hash`'s doc
+    /// comment for why this is exposed independently of
+    /// `assert_valid_presentation`.
+    pub fn assert_mso_validity(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
         let zz = self.bv.zero::<8>();
 
         let (valid_from_shifted, from_assertions) = self.shift_preimage(
@@ -374,7 +396,13 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_attributes(
+    /// For each disclosed attribute, locates its digest in `preimage` at
+    /// `attribute_given[i].mso_digest_offset_in_preimage`, checks the tag32
+    /// (0x58 0x20) header, and delegates to `AttributeVerifier::assert_attribute`
+    /// to authenticate the attribute's own bytes against that digest. See
+    /// `assert_mso_sha256_hash`'s doc comment for why this is exposed
+    /// independently of `assert_valid_presentation`.
+    pub fn assert_attributes(
         &self,
         given: &Given<L>,
         derived: &Derived<L>,

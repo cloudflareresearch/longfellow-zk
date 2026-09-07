@@ -17,6 +17,8 @@ pub mod allocate_sig;
 pub mod allocator;
 pub mod generate_hash;
 pub mod generate_sig;
+#[cfg(feature = "statement-bench")]
+pub mod statement_bench;
 
 pub use allocate_hash::*;
 pub use allocate_sig::*;
@@ -24,6 +26,8 @@ pub use allocator::*;
 use compile_algebra::{gf2_128::Gf2_128Field, p256::P256Field};
 pub use generate_hash::*;
 pub use generate_sig::*;
+#[cfg(feature = "statement-bench")]
+pub use statement_bench::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LigeroProfile {

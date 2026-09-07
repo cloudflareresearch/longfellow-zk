@@ -1,0 +1,38 @@
+[package]
+name = "mole-zk-circuits"
+version = "0.1.0"
+edition = "2021"
+
+[lints]
+workspace = true
+
+[dependencies]
+core-algebra = { path = "../../../core/algebra" }
+compile-algebra = { path = "../../../compile/algebra" }
+compile-logic = { path = "../../../compile/logic" }
+circuits-boolean = { path = "../../../circuits/boolean" }
+circuits-bitvec = { path = "../../../circuits/bitvec", features = ["testonly"] }
+circuits-analog-adder = { path = "../../../circuits/analog_adder" }
+circuits-sha256 = { path = "../../../circuits/sha256" }
+circuits-sha256msg = { path = "../../../circuits/sha256msg", features = ["testonly"] }
+circuits-ecdsa2 = { path = "../../../circuits/ecdsa2" }
+circuits-mac = { path = "../../../circuits/mac" }
+circuits-mac-gf128 = { path = "../../../circuits/mac_gf128" }
+# Packs the SHA-derived witness 4 bits per wire instead of one field element
+# per bit, mirroring mdoc's compile-time allocator.
+circuits-bit-plucker = { path = "../../../circuits/bit_plucker" }
+# runtime-algebra and the "testonly" feature on the crates above are needed
+# unconditionally (not feature-gated further) because this crate's
+# concrete/witness-construction helpers run at proving time, not just in
+# tests; see runtime/src/prover.rs, which calls into them directly.
+runtime-algebra = { path = "../../../runtime/algebra" }
+sha2 = { version = "0.10", features = ["asm"] }
+zeroize = { version = "1", features = ["derive"] }
+# Reuses mdoc_zk's AttributeVerifier (assert_attribute/assert_sha_digest
+# chain) to authenticate the secret_com item's ancestry instead of
+# reimplementing CBOR-field/hash-digest assertion here.
+mdoc-zk-circuits = { path = "../../mdoc_zk/circuits" }
+
+[dev-dependencies]
+circuits-ecdsa2 = { path = "../../../circuits/ecdsa2", features = ["testonly"] }
+circuits-ec = { path = "../../../circuits/ec" }

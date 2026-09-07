@@ -8,3 +8,6 @@ workspace = true
 
 [dependencies]
 rustc-hash = "2.1.0"
+
+[features]
+phase-timing = []

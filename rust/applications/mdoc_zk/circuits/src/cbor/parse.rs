@@ -39,6 +39,9 @@ pub enum CborValue {
     Float64(u64),
 }
 
+// Bounds recursive CBOR parsing on constrained stacks.
+pub const MAX_CBOR_DEPTH: usize = 32;
+
 pub struct CborParser<'a> {
     data: &'a [u8],
     offset: usize,
@@ -72,7 +75,15 @@ impl<'a> CborParser<'a> {
         Ok(res)
     }
 
-    fn parse_val(&mut self) -> Result<CborElement, String> {
+    // Bytes left after the current header. Every CBOR item takes at least
+    // one byte, so a declared array/map count above this cannot possibly be
+    // satisfied; checking it here rejects the input before recursing or
+    // looping, instead of discovering the same failure element by element.
+    fn remaining(&self) -> u64 {
+        (self.data.len() - self.offset) as u64
+    }
+
+    fn parse_val(&mut self, depth: usize) -> Result<CborElement, String> {
         let start = self.offset;
         let b = self.read_byte()?;
         let major = b >> 5;
@@ -95,6 +106,7 @@ impl<'a> CborParser<'a> {
                     bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
                 ])
             }
+            31 => return Err("Indefinite-length CBOR encoding is not supported".to_string()),
             _ => return Err(format!("Unsupported length info: {info}")),
         };
 
@@ -115,23 +127,45 @@ impl<'a> CborParser<'a> {
                 CborValue::Text(s)
             }
             4 => {
+                if depth >= MAX_CBOR_DEPTH {
+                    return Err("CBOR nesting depth limit exceeded".to_string());
+                }
+                if val > self.remaining() {
+                    return Err("CBOR array length exceeds remaining input".to_string());
+                }
+                let count = usize::try_from(val)
+                    .map_err(|_| "CBOR array length does not fit usize".to_string())?;
                 let mut arr = Vec::new();
-                for _ in 0..val {
-                    arr.push(self.parse_val()?);
+                for _ in 0..count {
+                    arr.push(self.parse_val(depth + 1)?);
                 }
                 CborValue::Array(arr)
             }
             5 => {
+                if depth >= MAX_CBOR_DEPTH {
+                    return Err("CBOR nesting depth limit exceeded".to_string());
+                }
+                let pair_bytes = val
+                    .checked_mul(2)
+                    .ok_or_else(|| "CBOR map length overflow".to_string())?;
+                if pair_bytes > self.remaining() {
+                    return Err("CBOR map length exceeds remaining input".to_string());
+                }
+                let count = usize::try_from(val)
+                    .map_err(|_| "CBOR map length does not fit usize".to_string())?;
                 let mut map = Vec::new();
-                for _ in 0..val {
-                    let k = self.parse_val()?;
-                    let v = self.parse_val()?;
+                for _ in 0..count {
+                    let k = self.parse_val(depth + 1)?;
+                    let v = self.parse_val(depth + 1)?;
                     map.push((k, v));
                 }
                 CborValue::Map(map)
             }
             6 => {
-                let inner = self.parse_val()?;
+                if depth >= MAX_CBOR_DEPTH {
+                    return Err("CBOR nesting depth limit exceeded".to_string());
+                }
+                let inner = self.parse_val(depth + 1)?;
                 CborValue::Tag(val, Box::new(inner))
             }
             7 => match info {
@@ -157,8 +191,9 @@ impl<'a> CborParser<'a> {
         Ok(CborElement { value, start, end })
     }
 
+    /// Parses one CBOR item and rejects any trailing bytes after it.
     pub fn parse_exact(&mut self) -> Result<CborElement, String> {
-        let element = self.parse_val()?;
+        let element = self.parse_val(0)?;
         if self.offset != self.data.len() {
             return Err(format!(
                 "Trailing data after CBOR item: {} bytes",
@@ -171,7 +206,7 @@ impl<'a> CborParser<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{CborParser, CborValue};
+    use super::{CborParser, CborValue, MAX_CBOR_DEPTH};
 
     fn parse_integer(data: &[u8]) -> i128 {
         let mut parser = CborParser::new(data);
@@ -237,6 +272,127 @@ mod tests {
                 .parse_exact()
                 .expect_err("trailing data must be rejected"),
             "Trailing data after CBOR item: 1 bytes"
+        );
+    }
+
+    #[test]
+    fn rejects_indefinite_length_encodings() {
+        // Indefinite-length bytes, text, array, map, and the lone "break"
+        // stop code all use additional-info 31 in the initial byte.
+        for encoding in [[0x5f], [0x7f], [0x9f], [0xbf], [0xff]] {
+            let mut parser = CborParser::new(&encoding);
+            assert_eq!(
+                parser
+                    .parse_exact()
+                    .expect_err("indefinite-length encoding must be rejected"),
+                "Indefinite-length CBOR encoding is not supported",
+                "encoding {encoding:02x?} must be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_reserved_length_info() {
+        for info in [28u8, 29, 30] {
+            let bytes = [info]; // major type 0, reserved info
+            let mut parser = CborParser::new(&bytes);
+            assert!(parser.parse_exact().is_err());
+        }
+    }
+
+    fn nested_arrays(depth: usize) -> Vec<u8> {
+        let mut bytes = vec![0x81u8; depth];
+        bytes.push(0x00); // innermost element: unsigned 0
+        bytes
+    }
+
+    #[test]
+    fn accepts_nesting_exactly_at_max_depth() {
+        let bytes = nested_arrays(MAX_CBOR_DEPTH);
+        let mut parser = CborParser::new(&bytes);
+        assert!(parser.parse_exact().is_ok());
+    }
+
+    #[test]
+    fn rejects_nesting_beyond_max_depth() {
+        let bytes = nested_arrays(MAX_CBOR_DEPTH + 1);
+        let mut parser = CborParser::new(&bytes);
+        assert_eq!(
+            parser
+                .parse_exact()
+                .expect_err("nesting beyond the limit must be rejected"),
+            "CBOR nesting depth limit exceeded"
+        );
+    }
+
+    #[test]
+    fn rejects_array_length_exceeding_remaining_input() {
+        // Array header claims 4 elements but only 1 byte follows.
+        let mut parser = CborParser::new(&[0x84, 0x00]);
+        assert_eq!(
+            parser
+                .parse_exact()
+                .expect_err("ungrounded array length must be rejected"),
+            "CBOR array length exceeds remaining input"
+        );
+    }
+
+    #[test]
+    fn rejects_map_length_exceeding_remaining_input() {
+        // Map header claims 5 pairs (10 elements) but only 1 byte follows.
+        let mut parser = CborParser::new(&[0xa5, 0x00]);
+        assert_eq!(
+            parser
+                .parse_exact()
+                .expect_err("ungrounded map length must be rejected"),
+            "CBOR map length exceeds remaining input"
+        );
+    }
+
+    #[test]
+    fn rejects_byte_string_length_overflow_without_panicking() {
+        // Byte string with an 8-byte length field claiming u64::MAX bytes.
+        let mut bytes = vec![0x5b];
+        bytes.extend_from_slice(&u64::MAX.to_be_bytes());
+        let mut parser = CborParser::new(&bytes);
+        assert!(parser.parse_exact().is_err());
+    }
+
+    #[test]
+    fn rejects_map_length_multiplication_overflow_without_panicking() {
+        // Map with an 8-byte length field claiming u64::MAX/2 + 1 pairs,
+        // which overflows when doubled to count key/value elements.
+        let mut bytes = vec![0xbb];
+        bytes.extend_from_slice(&(u64::MAX / 2 + 1).to_be_bytes());
+        let mut parser = CborParser::new(&bytes);
+        assert_eq!(
+            parser
+                .parse_exact()
+                .expect_err("overflowing map length must be rejected"),
+            "CBOR map length overflow"
+        );
+    }
+
+    #[test]
+    fn deeply_nested_input_is_rejected_on_a_constrained_stack() {
+        // Far more nesting than MAX_CBOR_DEPTH allows. Without the depth
+        // limit, a single recursive Rust stack frame per level would risk
+        // overflowing a small thread stack; with it, decoding stops after
+        // MAX_CBOR_DEPTH frames regardless of how deep the input claims to
+        // nest.
+        let bytes = nested_arrays(100_000);
+        let handle = std::thread::Builder::new()
+            .stack_size(64 * 1024)
+            .spawn(move || {
+                let mut parser = CborParser::new(&bytes);
+                parser.parse_exact()
+            })
+            .expect("failed to spawn constrained-stack thread");
+
+        let result = handle.join().expect("parser must not crash the thread");
+        assert_eq!(
+            result.expect_err("deep nesting must be rejected, not accepted"),
+            "CBOR nesting depth limit exceeded"
         );
     }
 }

@@ -223,6 +223,120 @@ fn test_zk_prover_verifier_end_to_end() {
     );
 
     assert!(verify_res.is_ok(), "ZK Verification failed: {verify_res:?}");
+
+    // 7. PreparedZkVerifier must accept the same proof and reach the same transcript state as
+    // the uncached ZkVerifier::verify above: it only changes how Ligero interpolators are
+    // sourced, not the protocol itself.
+    let ctx = runtime_zk::common::ZkContext {
+        f: &f,
+        make_interpolator: &make_interpolator,
+    };
+    let prepared_verifier = runtime_zk::PreparedZkVerifier::new(&verifier, &ctx);
+    assert_eq!(
+        prepared_verifier.geometry(),
+        v_geom,
+        "PreparedZkVerifier geometry must match ZkVerifier geometry"
+    );
+
+    let mut ts_verifier_prepared = Transcript::new(b"test_zk");
+    prepared_verifier.recv_commitment(&deserialized, &mut ts_verifier_prepared);
+    let verify_res_prepared = prepared_verifier.verify(
+        w0[..verifier.circuit.raw.npublic_input].to_vec(),
+        &deserialized,
+        &mut ts_verifier_prepared,
+    );
+    assert!(
+        verify_res_prepared.is_ok(),
+        "PreparedZkVerifier verification failed: {verify_res_prepared:?}"
+    );
+    assert_eq!(
+        ts_verifier.bytes(256),
+        ts_verifier_prepared.bytes(256),
+        "ZkVerifier and PreparedZkVerifier transcripts differ"
+    );
+}
+
+#[test]
+fn test_zk_prepared_verifier_concurrent_reuse_is_race_free() {
+    let f = Gf2_128Field::new();
+    let subfield = BinarySubfield::new(&core_algebra::proto::GF2_16_BASIS_V1);
+    let sf = runtime_algebra::subfield::BinarySubfield::new(&core_algebra::proto::GF2_16_BASIS_V1);
+    let make_interpolator = Lch14InterpolatorFactory::new(&f, &subfield);
+    let config = LigeroConfig {
+        rateinv: 4,
+        nreq: 16,
+        block_enc: 256,
+    };
+    let ctx = runtime_zk::common::ZkContext {
+        f: &f,
+        make_interpolator: &make_interpolator,
+    };
+
+    let build_circuit = || {
+        let term = Term {
+            k: f.one(),
+            g: 0,
+            h0: 0,
+            h1: 1,
+        };
+        let raw = make_raw_circuit(&f, 2, 0, 1, 0, &[2], &[1], vec![vec![term]]);
+        Circuit { raw, id: [0u8; 32] }
+    };
+
+    let verifier = ZkVerifier::new(build_circuit(), config);
+    let prepared_verifier = runtime_zk::PreparedZkVerifier::new(&verifier, &ctx);
+    let prover_inst = ZkProver::new(build_circuit(), config);
+
+    let witnesses = [
+        (10u64, [f.one(), f.zero()]),
+        (20u64, [f.zero(), f.one()]),
+        (30u64, [f.zero(), f.zero()]),
+        (40u64, [f.one(), f.zero()]),
+        (50u64, [f.zero(), f.one()]),
+        (60u64, [f.zero(), f.zero()]),
+    ];
+
+    std::thread::scope(|scope| {
+        for (seed, w0) in witnesses {
+            let shared_prepared_verifier = &prepared_verifier;
+            let shared_prover_inst = &prover_inst;
+            let shared_ctx = &ctx;
+            let shared_sf = &sf;
+            scope.spawn(move || {
+                let mut rng = SimpleRng { state: seed };
+                let mut ts_prover = Transcript::new(b"test_zk_concurrent");
+                let (prover, _geom) = shared_prover_inst.commit(
+                    &w0[shared_prover_inst.circuit.raw.npublic_input..],
+                    shared_ctx,
+                    &mut ts_prover,
+                    &mut rng,
+                    shared_sf,
+                );
+                let zkp = shared_prover_inst
+                    .prove(
+                        w0[..shared_prover_inst.circuit.raw.npublic_input].to_vec(),
+                        w0[shared_prover_inst.circuit.raw.npublic_input..].to_vec(),
+                        &prover,
+                        &mut ts_prover,
+                        shared_ctx,
+                    )
+                    .unwrap_or_else(|e| panic!("seed {seed}: failed to prove: {e}"));
+
+                let mut ts_verifier = Transcript::new(b"test_zk_concurrent");
+                shared_prepared_verifier.recv_commitment(&zkp, &mut ts_verifier);
+                let verify_res = shared_prepared_verifier.verify(
+                    w0[..shared_prover_inst.circuit.raw.npublic_input].to_vec(),
+                    &zkp,
+                    &mut ts_verifier,
+                );
+                assert!(
+                    verify_res.is_ok(),
+                    "seed {seed}: concurrent PreparedZkVerifier verification failed: \
+                     {verify_res:?}"
+                );
+            });
+        }
+    });
 }
 
 #[test]

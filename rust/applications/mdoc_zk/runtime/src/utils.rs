@@ -126,4 +126,9 @@ mod tests {
     fn circuit_supports_rejects_malformed_trailing_data() {
         assert!(!circuit_supports(&[0x01, 0xff]));
     }
+
+    #[test]
+    fn circuit_supports_accepts_a_plain_integer() {
+        assert!(circuit_supports(&[0x01]));
+    }
 }

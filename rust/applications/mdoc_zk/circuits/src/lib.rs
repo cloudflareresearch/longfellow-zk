@@ -17,6 +17,8 @@ pub mod cbor_decoder;
 pub mod hash;
 pub mod mso_attribute;
 pub mod signature;
+#[cfg(feature = "statement-bench")]
+pub mod statement_bench;
 pub mod traits;
 
 pub use cbor::{cbor_encode::*, mdoc::*, test_utils::*};

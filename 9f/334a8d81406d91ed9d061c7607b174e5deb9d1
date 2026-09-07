@@ -1,0 +1,182 @@
+rust/applications/mole_zk/circuits/src/lib.rs
+  s_188e3b4b9279ed::t_9095f7b5665338 1-7
+rust/applications/mole_zk/runtime/benches/mole_verify.rs
+  s_188e3b4b9279ed::t_1c7755e2a25f6a 1-49
+.github/workflows/ci.yml
+  s_0a6ebeaee2ec75::t_d97ccfd2b6d392 21
+  s_0a6ebeaee2ec75::t_2aa10f850d1acc 17-19,25-26
+  s_0a6ebeaee2ec75::t_b7e5608a0083e0 27-29
+  s_0a6ebeaee2ec75::t_9e16fd2da7ae03 30-31
+  s_0a6ebeaee2ec75::t_5bdbbc1fd9050c 20
+  s_0a6ebeaee2ec75::t_6d668544c11f94 23-24
+rust/applications/mole_zk/compile/Cargo.toml
+  s_188e3b4b9279ed::t_7bc87e6a5f2991 1-26
+rust/verifier_optimizations.md
+  s_0a6ebeaee2ec75::t_f95183fdd06b71 4-6
+  s_0a6ebeaee2ec75::t_a6d6064f27c70b 15-17
+  s_0a6ebeaee2ec75::t_3afb80a2a11586 11
+  s_0a6ebeaee2ec75::t_b98e3295617c53 12-14
+  s_0a6ebeaee2ec75::t_968018c94eab3a 7-8,10
+  s_0a6ebeaee2ec75::t_ee5133b4e5734c 1-3
+  s_0a6ebeaee2ec75::t_5bf171db7fa79d 21-23
+  s_0a6ebeaee2ec75::t_bfb3e38ef7b54d 9
+  s_0a6ebeaee2ec75::t_88cb8ad739ada2 18-20
+  s_0a6ebeaee2ec75::t_c88bb67ab80826 24-26
+rust/applications/mdoc_zk/runtime/Cargo.toml
+  s_8882488829ab63::t_752a5c3925a4d1 10,31,40,53-58,74-78
+rust/runtime/ligero/src/prover.rs
+  s_8882488829ab63::t_d2fac4de046134 78-90,104-107,225-228,235-246,249-252,263-266,268-271
+rust/README.md
+  s_0a6ebeaee2ec75::t_9b8a22bd68c0a4 62-64
+  s_0a6ebeaee2ec75::t_8d07b697ef315f 74-76
+  s_0a6ebeaee2ec75::t_84aa6fec0c36d2 61
+  s_0a6ebeaee2ec75::t_4b2f891088f082 77-79
+  s_0a6ebeaee2ec75::t_bcffb913f54bb4 80-82
+  s_0a6ebeaee2ec75::t_7b0d51ab36ab34 83-85
+  s_0a6ebeaee2ec75::t_c1dbfcdb4220c3 86-88
+  s_0a6ebeaee2ec75::t_6a5ea9396cc23b 71-73
+  s_0a6ebeaee2ec75::t_976ea7f7383b6e 68-70
+  s_0a6ebeaee2ec75::t_4ce6e6187181de 65-67
+  s_0a6ebeaee2ec75::t_e47cf05cd2bbf0 89-90
+rust/runtime/sumcheck/src/hquad.rs
+  s_3ed5e12f3a6fcc::t_deb6b6be6dcd44 15-16,21-22,24,93-218,272-741
+rust/runtime/ligero/src/lib.rs
+  s_3ed5e12f3a6fcc::t_caf871b7dc6a7a 26-33
+rust/applications/mdoc_zk/runtime/src/statement_bench.rs
+  s_3ed5e12f3a6fcc::t_9baf0917a356a8 1-898
+rust/runtime/ligero/tests/ligero.rs
+  s_30bb128947dd42::t_42b506dca5fb32 14-17,20-21,24-27,169,181-184,306-328,622-971,1135-1258
+rust/runtime/zk/src/prover.rs
+  s_8882488829ab63::t_d508df76dc8eef 63,79,154-158,160-169,173-184
+rust/util/tests/all/mod.rs
+  s_8882488829ab63::t_fd4481dfea7d1b 16
+rust/runtime/ligero/src/geometry.rs
+  s_30bb128947dd42::t_1305e369341ed1 110-200
+rust/runtime/zk/src/symbolic_sumcheck_verifier.rs
+  s_8882488829ab63::t_66f217f7572da0 71,98,188-237,244,295,319-369,398-426
+rust/runtime/ligero/Cargo.toml
+  s_8882488829ab63::t_01e37cc8daf1ff 17-19
+rust/applications/mdoc_zk/runtime/tests/all/mod.rs
+  s_8882488829ab63::t_5e6c2fb882dca3 17-18
+rust/applications/mdoc_zk/compile/src/lib.rs
+  s_3ed5e12f3a6fcc::t_1fe190502c3caa 20-21,29-30
+rust/applications/mdoc_zk/circuits/src/lib.rs
+  s_8882488829ab63::t_7b2339c81b5b77 20-21
+rust/applications/mole_zk/runtime/benches/mole_generate_artifact.rs
+  s_188e3b4b9279ed::t_bd01ab5c985884 1-51
+rust/applications/mdoc_zk/circuits/src/statement_bench.rs
+  s_8882488829ab63::t_cdb81a7bab629f 1-302
+rust/runtime/ligero/src/param.rs
+  s_8882488829ab63::t_a07ddc968f8872 236-261
+rust/applications/mole_zk/runtime/benches/mole_prove.rs
+  s_188e3b4b9279ed::t_59cdf52e2cd660 1-60
+rust/applications/mdoc_zk/compile/Cargo.toml
+  s_8882488829ab63::t_bfc0cc3ecc2dbb 29-32
+rust/applications/mdoc_zk/runtime/src/lib.rs
+  s_8882488829ab63::t_65a88944d46629 22-23
+rust/applications/mdoc_zk/circuits/tests/all/mod.rs
+  s_3ed5e12f3a6fcc::t_7d2f8b13ffd3e6 23
+rust/applications/mdoc_zk/runtime/src/verifier.rs
+  s_8882488829ab63::t_162771cf78a71b 21,105,108-109,112-122,139-144,164-169,192-197
+rust/util/src/lib.rs
+  s_8882488829ab63::t_9393283e7f1132 18
+rust/runtime/zk/Cargo.toml
+  s_8882488829ab63::t_1ac5a21d8e570b 10,18-21
+rust/Cargo.toml
+  s_188e3b4b9279ed::t_aa7003c73e31c7 39-41
+rust/runtime/zk/tests/zk.rs
+  s_30bb128947dd42::t_f3b11d1989ba5f 226-339
+rust/runtime/zk/src/lib.rs
+  s_8882488829ab63::t_712a6b23f33155 24
+rust/core/proto/src/lib.rs
+  s_8882488829ab63::t_24e30ac32b69a2 37-39
+rust/runtime/sumcheck/src/eq.rs
+  s_30bb128947dd42::t_bcb867ddfbd760 15-16,19-20,86-179,213-248
+rust/applications/mdoc_zk/circuits/Cargo.toml
+  s_8882488829ab63::t_5816e795c91e08 48-49
+rust/util/Cargo.toml
+  s_8882488829ab63::t_b5807e635ed5db 11-13
+rust/applications/mdoc_zk/compile/src/statement_bench.rs
+  s_8882488829ab63::t_35d0fb91e29605 1-286
+rust/applications/mole_zk/runtime/Cargo.toml
+  s_188e3b4b9279ed::t_a8f5c7676d1815 1-40
+rust/applications/mdoc_zk/runtime/benches/statement_cost.rs
+  s_0a6ebeaee2ec75::t_960bfe434a58c7 29-31
+  s_0a6ebeaee2ec75::t_e66c689f14f288 55-57
+  s_0a6ebeaee2ec75::t_57dba734303a38 76-81
+  s_0a6ebeaee2ec75::t_53973136eddd77 41-44
+  s_0a6ebeaee2ec75::t_6035422cc25394 20-22
+  s_0a6ebeaee2ec75::t_36a889dc363d40 190-242
+  s_0a6ebeaee2ec75::t_4fa65f5fdd01bc 32,40,45-47
+  s_0a6ebeaee2ec75::t_21f4343c1abe42 61-63,75,82,95,120,137,189,243,255,263,269,457,689
+  s_0a6ebeaee2ec75::t_67b19ce5fac2d6 256-262
+  s_0a6ebeaee2ec75::t_71ed0f44e9a94a 270-456
+  s_0a6ebeaee2ec75::t_ca4639d96ac3a5 48-50
+  s_0a6ebeaee2ec75::t_599dbb41b13ce6 458-688
+  s_0a6ebeaee2ec75::t_b8f8c9420c3274 96-119
+  s_0a6ebeaee2ec75::t_bcffb913f54bb4 54
+  s_0a6ebeaee2ec75::t_afb1a3575c574b 26-28
+  s_0a6ebeaee2ec75::t_b5eced7c605b7d 33-39
+  s_0a6ebeaee2ec75::t_4c468525ad5844 64-74
+  s_0a6ebeaee2ec75::t_071647b4c02804 83-94
+  s_0a6ebeaee2ec75::t_782597b9ae5d8e 58-60
+  s_0a6ebeaee2ec75::t_89de85c3c13a63 51-53
+  s_0a6ebeaee2ec75::t_16084a081f8482 121-136
+  s_0a6ebeaee2ec75::t_0bd4b961d24233 264-268
+  s_0a6ebeaee2ec75::t_f9aaed920bdb66 138-188
+  s_0a6ebeaee2ec75::t_f1b9e4e0dc8308 244-254
+  s_0a6ebeaee2ec75::t_80313ab80617cb 23-25
+  s_0a6ebeaee2ec75::t_eb0caaab315137 17-19
+rust/core/proto/src/circuit.rs
+  s_8882488829ab63::t_01449c68ff7749 22-24
+rust/runtime/ligero/src/common.rs
+  s_30bb128947dd42::t_1c1e4365b18795 101-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.10",
+  "base_commit_sha": "9f334a8d81406d91ed9d061c7607b174e5deb9d1",
+  "prompts": {},
+  "sessions": {
+    "s_0a6ebeaee2ec75": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_f84be3b8effefZecEzpy178cDs",
+        "model": "gpt-5.6-terra"
+      },
+      "human_author": null
+    },
+    "s_188e3b4b9279ed": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe6a58f52ffe5wXQvPULZ7CNxN",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_30bb128947dd42": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_fe565d15dffeUFNBsVIri2gVm0",
+        "model": "claude-sonnet-5"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_3ed5e12f3a6fcc": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0052781e1ffeOp95Y35HwC1XLB",
+        "model": "claude-sonnet-4-6"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    },
+    "s_8882488829ab63": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_0149661e6ffe96EYVWl8dxZFRV",
+        "model": "gpt-5.6-luna"
+      },
+      "human_author": "philipp <philipp@cloudflare.com>"
+    }
+  }
+}

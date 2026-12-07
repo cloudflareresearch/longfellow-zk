@@ -126,6 +126,9 @@ where L::F: FieldWrappingSum
     bv: BitvecLogic<'a, L>,
     cbor_decoder: CborByteDecoder<'a, L>,
     routing: Routing<'a, L>,
+    /// Hash each item over two SHA-256 blocks instead of four. Items must be
+    /// 56 to 119 bytes.
+    pub(crate) two_block_items: bool,
 }
 
 impl<'a, L: Logic> AttributeVerifier<'a, L>
@@ -138,10 +141,34 @@ where L::F: FieldWrappingSum
             bv: BitvecLogic::new(logic),
             cbor_decoder: CborByteDecoder::new(logic),
             routing: Routing::new(logic),
+            two_block_items: false,
         }
     }
 
     pub fn assert_attribute(&self, given: &Given<L>, derived: &Derived<L>) -> L::Assertions {
+        let enabled = self.boolean.as_eltw(&given.disclosed_attribute.enabled);
+        let mut checks: Vec<_> = self
+            .slot_checks(given, derived)
+            .into_iter()
+            .map(|check| self.logic.assert_when(&enabled, check))
+            .collect();
+        checks.push(self.assert_disabled_inputs(&given.disclosed_attribute));
+        self.logic.assert_all("assert_attribute", &checks)
+    }
+
+    /// Attribute checks for an attribute that is always disclosed. Unlike
+    /// `assert_attribute`, they do not depend on `enabled`, so the expected
+    /// name and value can be constants.
+    pub(crate) fn assert_required_attribute(
+        &self,
+        given: &Given<L>,
+        derived: &Derived<L>,
+    ) -> L::Assertions {
+        self.logic
+            .assert_all("assert_attribute", &self.slot_checks(given, derived))
+    }
+
+    fn slot_checks(&self, given: &Given<L>, derived: &Derived<L>) -> [L::Assertions; 8] {
         let attribute = &given.disclosed_attribute;
         let preimage = &given.attribute_preimage;
         let bytes = if attribute.comparison.is_some() {
@@ -165,8 +192,7 @@ where L::F: FieldWrappingSum
                 &attribute.expected_cbor_value,
             ),
         };
-        let enabled = self.boolean.as_eltw(&attribute.enabled);
-        let slot_checks = [
+        [
             self.assert_preimage_header(&given.attribute_preimage),
             self.assert_segments(&given.field_locator, &given.attribute_preimage.len),
             self.assert_permutation(&given.field_locator.permutation),
@@ -182,13 +208,7 @@ where L::F: FieldWrappingSum
             ),
             value,
             self.assert_sha_digest(bytes, given, derived),
-        ];
-        let mut checks: Vec<_> = slot_checks
-            .into_iter()
-            .map(|check| self.logic.assert_when(&enabled, check))
-            .collect();
-        checks.push(self.assert_disabled_inputs(attribute));
-        self.logic.assert_all("assert_attribute", &checks)
+        ]
     }
 
     fn assert_disabled_inputs(&self, attribute: &DisclosedAttribute<L>) -> L::Assertions {
@@ -240,9 +260,10 @@ where L::F: FieldWrappingSum
     ) -> L::Assertions {
         let len = &given.attribute_preimage.len;
         let length_bytes = self.bv.zext(len);
-        if given.disclosed_attribute.comparison.is_some() {
+        if given.disclosed_attribute.comparison.is_some() || self.two_block_items {
+            // Two blocks. The SHA gadget checks that the length fits.
             let date = ShaGiven {
-                padded_preimage: preimage.to_vec(),
+                padded_preimage: preimage[..K_DATE_ATTR_PREIMAGE_LEN].to_vec(),
                 nblocks: self.bv.of_u64::<2>(K_DATE_ATTR_SHA_BLOCKS as u64),
                 length_bytes,
                 expected_hash: given.expected_digest.clone(),

@@ -6,7 +6,7 @@ mod tests;
 use crate::{
     circuits::{
         arithmetic::Arithmetic,
-        bitvec::{BitvecIO, BitvecLogic},
+        bitvec::{BitvecIO, BitvecLogic, V8},
         boolean::{Bitw, Boolean, BooleanIO},
     },
     compile::{
@@ -37,16 +37,21 @@ pub(crate) fn tree<L: Logic>(l: &L, mut values: Vec<Eltw<L>>) -> Eltw<L> {
     }
     values.pop().unwrap()
 }
+/// Issuer public key, kept as a private witness. `key_bits` holds the matrix bits, then the `t1` bits.
+/// `rho` is the 32-byte seed of the matrix. `links` are the input and output
+/// wire positions of each Keccak permutation of ExpandA.
+pub(crate) struct IssuerKey<L: Logic> {
+    pub key_bits: Vec<Bitw<L>>,
+    pub rho: Vec<V8<L>>,
+    pub assertions: Vec<L::Assertions>,
+    pub links: Vec<(Vec<usize>, Vec<usize>)>,
+}
 pub(crate) fn allocate_issuer_key<L: LogicIO<F = Gf2_128Field>, P: MlDsaParams>(
     l: &L,
     pos: &mut usize,
     gamma: &[Eltw<L>],
     keccak: BinaryKeccak,
-) -> (
-    Vec<Bitw<L>>,
-    Vec<L::Assertions>,
-    Vec<(Vec<usize>, Vec<usize>)>,
-) {
+) -> IssuerKey<L> {
     assert_eq!(gamma.len(), 2);
     let b = Boolean::new(l);
     let io = BooleanIO::new(l);
@@ -113,5 +118,10 @@ pub(crate) fn allocate_issuer_key<L: LogicIO<F = Gf2_128Field>, P: MlDsaParams>(
     for (left, right) in input.into_iter().zip(output) {
         assertions.push(l.assert_eq("key_expansion_permutation", &tree(l, left), &tree(l, right)));
     }
-    (key_bits, assertions, links)
+    IssuerKey {
+        key_bits,
+        rho,
+        assertions,
+        links,
+    }
 }

@@ -26,8 +26,8 @@ use crate::runtime::{
 };
 mod proto;
 mod transcript;
-cfg_prover! {mod witness;mod prover;pub use prover::prove;}
-cfg_verifier! {mod verifier;pub use verifier::verify;}
+cfg_prover! {mod witness;mod prover;pub use prover::prove;#[cfg(feature = "mole")] pub(crate) use prover::prove_with;}
+cfg_verifier! {mod verifier;pub use verifier::verify;#[cfg(feature = "mole")] pub(crate) use verifier::verify_with;}
 
 mod model;
-use model::{basis, Link, HQ};
+use model::{basis, HQ};

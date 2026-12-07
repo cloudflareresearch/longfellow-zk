@@ -490,6 +490,47 @@ impl<'a, L: Logic> Shake256<'a, L> {
         }
     }
 
+    /// Absorbs padded input block by block and returns the first `take`
+    /// output bytes after each block. The caller checks the padding and picks
+    /// the output of the last message block.
+    #[cfg(feature = "mole")]
+    pub(crate) fn assert_absorb_outputs(
+        &self,
+        padded: &[V8<L>],
+        take: usize,
+        witness: &Shake256Witness<L>,
+    ) -> (Vec<Vec<V8<L>>>, L::Assertions) {
+        assert_eq!(self.keccak, witness.keccak);
+        assert_eq!(padded.len() % self.rate, 0);
+        assert!(take <= self.rate);
+        assert_eq!(witness.permutations.len(), padded.len() / self.rate);
+        let mut state: XorState<L> = std::array::from_fn(|_| {
+            std::array::from_fn(|_| {
+                (0..64)
+                    .map(|_| {
+                        if self.logic.field().is_binary() {
+                            self.logic.zero()
+                        } else {
+                            self.logic.one()
+                        }
+                    })
+                    .collect()
+            })
+        });
+        let mut outputs = Vec::with_capacity(witness.permutations.len());
+        let mut assertions = Vec::with_capacity(witness.permutations.len());
+        for (block, permutation) in padded.chunks_exact(self.rate).zip(&witness.permutations) {
+            self.absorb_block(&mut state, block);
+            let (next, assertion) = self.permute(&state, permutation);
+            state = next;
+            assertions.push(assertion);
+            let mut output = Vec::with_capacity(take);
+            self.squeeze_block(&state, &mut output, take);
+            outputs.push(output);
+        }
+        (outputs, self.logic.assert_all("shake_absorb", &assertions))
+    }
+
     pub(crate) fn assert_hash(
         &self,
         input: &[V8<L>],

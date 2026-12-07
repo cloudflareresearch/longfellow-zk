@@ -28,11 +28,26 @@ pub fn prove<P: MlDsaParams>(
     context: &[u8],
     rng: &mut impl PrivateRandom,
 ) -> Result<Vec<u8>, String> {
+    prove_with(c, key, instance, context, &[], Vec::new(), rng)
+}
+
+/// Like `prove`, with a predicate compiled by `compile_hidden_with`.
+/// `public` holds the predicate's public inputs and `extension` its private
+/// bits, both in allocation order. `context` must contain `public`.
+pub(crate) fn prove_with<P: MlDsaParams>(
+    c: &Circuits,
+    key: &[u8],
+    instance: &ConcreteInstance<P>,
+    context: &[u8],
+    public: &[crate::runtime::algebra::gf2_128::Gf2_128],
+    extension: Vec<bool>,
+    rng: &mut impl PrivateRandom,
+) -> Result<Vec<u8>, String> {
     let f = Gf2_128Field::new();
     let af = AF::new();
     let domain = BinaryInterpolatorFactory::full_field(&f);
-    let link = Link::new(c)?;
-    let binary = link.host(c, &domain)?;
+    let setup = c.setup()?;
+    let (link, binary) = (&setup.link, &setup.host);
     let native = link.native(c, &CrtInterpolatorFactory)?;
     let params = JointParam::new((binary.participant(&domain)?, ()))?;
     let native_part = FrontendPart::new(&native, &[&c.arithmetic], &[])?;
@@ -43,6 +58,7 @@ pub fn prove<P: MlDsaParams>(
         return Err("hidden key witness offset".into());
     }
     bits.extend(private_key);
+    bits.extend(extension);
     if bits.len() != c.base_private || npublic + bits.len() != c.binary.raw.ninput {
         return Err("hidden base witness shape".into());
     }
@@ -116,10 +132,11 @@ pub fn prove<P: MlDsaParams>(
     let (masked, leaves) =
         ExactMode::prove(&mut joint.bound(&link.mode), &claim, &values, pads, &af, &f)?;
     // Binary frontend: relation, key expansion and the fixed adapter fragment.
-    let gamma = transcript::gamma(&mut joint.bound(&binary).transcript());
+    let mut gamma = transcript::gamma(&mut joint.bound(binary).transcript());
+    gamma.extend_from_slice(public);
 
     let (proof, simd, statement) = BinaryParticipant::prove(
-        &mut joint.bound(&binary),
+        &mut joint.bound(binary),
         &c.binary,
         link.mode.fragment(),
         &gamma,

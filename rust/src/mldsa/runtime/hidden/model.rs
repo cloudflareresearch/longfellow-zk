@@ -26,6 +26,22 @@ use crate::{
 pub(super) const HQ: usize = HIDDEN_QUOTIENT_BITS;
 type Mode = ExactMode<HQ>;
 
+/// Link and binary host. They depend only on the circuits, so they are built
+/// once at load.
+pub(super) struct Setup {
+    pub(super) link: Link,
+    pub(super) host: super::super::binary::BinaryParticipant,
+}
+impl Setup {
+    pub(super) fn new(c: &Circuits) -> Result<Self, String> {
+        use crate::runtime::algebra::range_interpolation::BinaryInterpolatorFactory;
+        let f = Gf2_128Field::new();
+        let link = Link::new(c)?;
+        let host = link.host(c, &BinaryInterpolatorFactory::full_field(&f))?;
+        Ok(Self { link, host })
+    }
+}
+
 /// The cross-field layout for one compiled hidden-key relation.
 pub(super) struct Link {
     pub(super) map: CoordinateMap,

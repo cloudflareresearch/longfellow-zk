@@ -68,7 +68,7 @@ where L::F: FieldWrappingSum
     /// Asserts that the SHA-256 compression is correctly executed for
     /// all blocks, and that any idle blocks beyond `nblocks` are
     /// properly padded with zero bytes.
-    fn assert_intermediate_hashes(
+    pub(crate) fn assert_intermediate_hashes(
         &self,
         input_bytes: &[V8<L>],
         derived: &[Sha256Derived<V32<L>>],

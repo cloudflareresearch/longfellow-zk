@@ -17,4 +17,6 @@ pub use instance::{
 mod sample;
 pub use sample::{sample_in_ball, ConcreteSampleInBallWitness};
 mod shake;
-pub use shake::{shake128, shake128_witness, shake256_witness, ConcreteShake256Witness};
+pub use shake::{
+    absorb_witness, shake128, shake128_witness, shake256_witness, ConcreteShake256Witness,
+};

@@ -43,8 +43,9 @@ fn hidden_issuer_expansion_rejects_matrix_seed_counter_and_state_mutations() {
         let mut pos = K_FIRST_WIRE_POSITION;
         let gamma: Vec<_> = (0..2).map(|_| logic.next(&mut pos)).collect();
         let public = pos;
-        let (bits, mut checks, _) =
+        let key =
             allocate_issuer_key::<_, Tiny>(&logic, &mut pos, &gamma, BinaryKeccak::default());
+        let (bits, mut checks) = (key.key_bits, key.assertions);
         let b = Boolean::new(&logic);
         checks.extend(
             bits[23 * N..]

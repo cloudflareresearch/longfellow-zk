@@ -42,7 +42,7 @@ use crate::{
     },
 };
 
-pub(super) type HashIndex<L> = Bitvec<L, K_HASH_INDEX_BITS>;
+pub(crate) type HashIndex<L> = Bitvec<L, K_HASH_INDEX_BITS>;
 
 #[derive(Clone)]
 pub struct HashBytes<L: Logic, const N: usize> {
@@ -53,8 +53,8 @@ pub struct HashBytes<L: Logic, const N: usize> {
 #[cfg(test)]
 mod tests;
 
-pub(super) type AttrPreimageBytes<L> = AttrSlice<L, K_ATTR_PREIMAGE_LEN>;
-pub(super) type MsoPreimageBytes<L> = HashBytes<L, K_MSO_PREIMAGE_LEN>;
+pub(crate) type AttrPreimageBytes<L> = AttrSlice<L, K_ATTR_PREIMAGE_LEN>;
+pub(crate) type MsoPreimageBytes<L> = HashBytes<L, K_MSO_PREIMAGE_LEN>;
 
 pub struct AttrGiven<L: Logic> {
     pub preimage: AttrPreimageBytes<L>,
@@ -97,6 +97,9 @@ where L::F: MdocHashCompileField
     pub(in crate::mdoc::circuits) bv: BitvecLogic<'a, L>,
     pub(in crate::mdoc::circuits) cmp_helper: Memcmp<'a, L>,
     pub(in crate::mdoc::circuits) attribute_verifier: AttributeVerifier<'a, L>,
+    /// Attributes are always disclosed, so their checks do not depend on
+    /// `enabled` and their expected name and value can be constants.
+    pub(crate) required_attributes: bool,
 }
 
 impl<'a, L: LogicIO> MdocHash<'a, L>
@@ -111,7 +114,24 @@ where L::F: MdocHashCompileField
             bv: BitvecLogic::new(logic),
             cmp_helper: Memcmp::new(logic),
             attribute_verifier: AttributeVerifier::new(logic),
+            required_attributes: false,
         }
+    }
+
+    /// Like `new`, with `required_attributes` set.
+    #[cfg(feature = "mole")]
+    pub(crate) fn with_required_attributes(logic: &'a L) -> Self {
+        Self {
+            required_attributes: true,
+            ..Self::new(logic)
+        }
+    }
+
+    /// Hashes each attribute item over two SHA-256 blocks.
+    #[cfg(feature = "mole")]
+    pub(crate) fn with_two_block_items(mut self) -> Self {
+        self.attribute_verifier.two_block_items = true;
+        self
     }
 
     pub fn assert_valid_presentation(
@@ -169,7 +189,7 @@ where L::F: MdocHashCompileField
             .assert_message_hash(&shamsg_given, &derived.sha_derived)
     }
 
-    fn assert_mso_doc_type(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
+    pub(crate) fn assert_mso_doc_type(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
         self.logic.assert_all(
             "assert_mso_doc_type",
             &self.assert_mso_text(
@@ -183,7 +203,7 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_mso_namespace(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
+    pub(crate) fn assert_mso_namespace(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
         // This proves the exact text occurs in the signed MSO. The private
         // offset is not a proof of CBOR ancestry or digest-map membership.
         let mut checks = self
@@ -374,7 +394,7 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_mso_validity(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
+    pub(crate) fn assert_mso_validity(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
         let zz = self.bv.zero::<8>();
         // Well-formed 20-byte UTC dates sort by their digits. Separators have
         // no ordering meaning, and RFC 3339 permits both T/t and Z/z.
@@ -478,7 +498,7 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_mso_value_digests(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
+    pub(crate) fn assert_mso_value_digests(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
         let zz = self.bv.zero::<8>();
 
         let (value_digests_shifted, shift_assertions) = self.shift_preimage(
@@ -502,7 +522,7 @@ where L::F: MdocHashCompileField
         )
     }
 
-    fn assert_attributes(
+    pub(crate) fn assert_attributes(
         &self,
         given: &Given<L>,
         derived: &Derived<V32<L>>,
@@ -546,9 +566,13 @@ where L::F: MdocHashCompileField
                     disclosed_attribute: disclosed.clone(),
                     expected_digest,
                 };
-                let attribute_verifier_assertions = self
-                    .attribute_verifier
-                    .assert_attribute(&verifier_given, &attr_der.sha_derived);
+                let attribute_verifier_assertions = if self.required_attributes {
+                    self.attribute_verifier
+                        .assert_required_attribute(&verifier_given, &attr_der.sha_derived)
+                } else {
+                    self.attribute_verifier
+                        .assert_attribute(&verifier_given, &attr_der.sha_derived)
+                };
 
                 self.logic.assert_all(
                     "attribute_item",

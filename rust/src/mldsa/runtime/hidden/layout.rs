@@ -1,6 +1,6 @@
 // Copyright 2026 Google LLC. SPDX-License-Identifier: Apache-2.0
 //! Trusted hidden-key circuit metadata shared by compiler and proof roles.
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::{
     core::proto::v2::{Circuit, CircuitReader},
@@ -30,6 +30,8 @@ pub struct Circuits {
     pub(crate) links: Vec<(Vec<usize>, Vec<usize>)>,
     pub(crate) base_private: usize,
     pub(crate) key_start: usize,
+    /// Built once at load.
+    setup: OnceLock<Result<super::model::Setup, String>>,
 }
 impl Circuits {
     /// Load trusted compiler bytes with independently implemented runtime fields.
@@ -121,7 +123,7 @@ impl Circuits {
         } else {
             None
         };
-        Ok(Self {
+        let out = Self {
             binary,
             arithmetic,
             keccak: archive.keccak,
@@ -132,7 +134,18 @@ impl Circuits {
             links: archive.links,
             base_private: archive.base_private,
             key_start: archive.key_start,
-        })
+            setup: OnceLock::new(),
+        };
+        out.setup()?;
+        Ok(out)
+    }
+
+    /// Link and binary host, built once per circuit.
+    pub(super) fn setup(&self) -> Result<&super::model::Setup, String> {
+        self.setup
+            .get_or_init(|| super::model::Setup::new(self))
+            .as_ref()
+            .map_err(Clone::clone)
     }
 
     /// Diagnostic layout/program bytes. This is not an archive loader.
@@ -180,3 +193,8 @@ impl Circuits {
         self.simd.as_ref().map(|source| source.program())
     }
 }
+#[cfg(test)]
+const _: fn() = || {
+    fn send_sync<T: Send + Sync>() {}
+    send_sync::<Circuits>();
+};

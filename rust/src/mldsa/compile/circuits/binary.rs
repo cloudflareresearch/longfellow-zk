@@ -31,6 +31,11 @@ pub(crate) struct BinaryWitness<L: LogicIO> {
     mu: Vec<V8<L>>,
 }
 impl<L: LogicIO> BinaryWitness<L> {
+    /// `mu`, the 64-byte message hash that ML-DSA signs. This circuit does not
+    /// check how `mu` is computed from the message.
+    pub(crate) fn mu(&self) -> &[V8<L>] {
+        &self.mu
+    }
     pub(crate) fn permutation_links(&self, logic: &L) -> Vec<(Vec<usize>, Vec<usize>)> {
         let mut out = self.sample.shake.links(logic);
         out.extend(self.hash_witness.links(logic));

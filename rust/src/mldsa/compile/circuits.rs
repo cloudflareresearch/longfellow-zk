@@ -7,3 +7,5 @@ mod sample;
 mod shake;
 mod shared;
 pub(crate) use binary::{allocate_private, signature_assertions};
+#[cfg(feature = "mole")]
+pub(crate) use shake::{allocate_witness_with_rate, Shake256};

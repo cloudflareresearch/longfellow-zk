@@ -17,11 +17,21 @@ use crate::{
     },
 };
 pub fn verify<P: MlDsaParams>(c: &Circuits, context: &[u8], bytes: &[u8]) -> Result<(), String> {
+    verify_with::<P>(c, context, &[], bytes)
+}
+
+/// Like `verify`, with the predicate's public inputs `public`.
+pub(crate) fn verify_with<P: MlDsaParams>(
+    c: &Circuits,
+    context: &[u8],
+    public: &[crate::runtime::algebra::gf2_128::Gf2_128],
+    bytes: &[u8],
+) -> Result<(), String> {
     let f = Gf2_128Field::new();
     let af = AF::new();
     let domain = BinaryInterpolatorFactory::full_field(&f);
-    let link = Link::new(c)?;
-    let binary = link.host(c, &domain)?;
+    let setup = c.setup()?;
+    let (link, binary) = (&setup.link, &setup.host);
     let native = link.native(c, &CrtInterpolatorFactory)?;
     let params = JointParam::new((binary.participant(&domain)?, ()))?;
     let native_part = FrontendPart::new(&native, &[&c.arithmetic], &[])?;
@@ -47,10 +57,11 @@ pub fn verify<P: MlDsaParams>(c: &Circuits, context: &[u8], bytes: &[u8]) -> Res
     let linear = pending.batch_linear(&mut joint.bound(&native_part))?;
     let claim = link.map.modular_claim(&linear, &basis(&af), &af)?;
     let leaves = ExactMode::verify(&mut joint.bound(&link.mode), &claim, &proof.masked, &af, &f)?;
-    let gamma = transcript::gamma(&mut joint.bound(&binary).transcript());
+    let mut gamma = transcript::gamma(&mut joint.bound(binary).transcript());
+    gamma.extend_from_slice(public);
 
     let statement = BinaryParticipant::reduce(
-        &mut joint.bound(&binary),
+        &mut joint.bound(binary),
         &c.binary,
         link.mode.fragment(),
         &gamma,

@@ -38,6 +38,8 @@ _role = []
 compiler = ["dep:bumpalo", "dep:num-bigint", "dep:num-traits", "dep:rustc-hash"]
 mdoc = ["dep:zstd"]
 mldsa = ["simd"]
+# MoLE presentations over ML-DSA-signed mdoc credentials.
+mole = ["mdoc", "mldsa"]
 simd = []
 testonly = ["verifier", "prover", "compiler", "v1"]
 force-32bit-limbs = []
@@ -174,6 +176,12 @@ harness = false
 required-features = ["mldsa", "testonly"]
 
 [[bench]]
+name = "mole_mldsa"
+path = "benches/mole_mldsa.rs"
+harness = false
+required-features = ["mole", "testonly"]
+
+[[bench]]
 name = "sha256_simd"
 path = "benches/sha256_simd.rs"
 harness = false
@@ -194,6 +202,11 @@ required-features = ["mldsa", "testonly"]
 name = "hidden_mldsa"
 path = "tests/hidden_mldsa.rs"
 required-features = ["mldsa", "testonly"]
+
+[[test]]
+name = "mole_mldsa"
+path = "tests/mole_mldsa.rs"
+required-features = ["mole", "testonly"]
 
 [[bench]]
 name = "mdoc_single_commitment"

@@ -76,6 +76,25 @@ fn xof_witness(input: &[u8], output_len: usize, rate: usize) -> (Vec<u8>, Concre
     (output, witness)
 }
 
+/// Keccak witness for `Shake256::assert_absorb_outputs`: one permutation per
+/// block of padded input.
+pub fn absorb_witness(padded: &[u8], rate: usize) -> ConcreteShake256Witness {
+    assert_eq!(padded.len() % rate, 0);
+    let mut state = [[0u64; 5]; 5];
+    let mut witness = ConcreteShake256Witness {
+        initial_states: Vec::new(),
+        permutations: Vec::with_capacity(padded.len() / rate),
+    };
+    for block in padded.chunks_exact(rate) {
+        for (i, &byte) in block.iter().enumerate() {
+            let lane = i / 8;
+            state[lane % 5][lane / 5] ^= u64::from(byte) << (8 * (i % 8));
+        }
+        permute_native(&mut state, &mut witness);
+    }
+    witness
+}
+
 pub fn shake256_witness(input: &[u8], output_len: usize) -> (Vec<u8>, ConcreteShake256Witness) {
     xof_witness(input, output_len, SHAKE256_RATE)
 }

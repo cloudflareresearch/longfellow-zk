@@ -145,3 +145,6 @@ pub mod mdoc {
 
 #[cfg(feature = "mldsa")]
 pub mod mldsa;
+
+#[cfg(feature = "mole")]
+pub mod mole;

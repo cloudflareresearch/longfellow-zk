@@ -36,6 +36,13 @@ pub fn compile_hidden_with_backend<P: MlDsaParams>(
         return Err("hidden Keccak backend mismatch".into());
     }
     let archive = compile::compile_hidden::<P>(keccak)?;
+    hidden_circuits(archive, backend)
+}
+/// Loads a compiled issuer-hiding ML-DSA archive with the benchmark profile.
+pub(crate) fn hidden_circuits(
+    archive: crate::mldsa::proto::HiddenArchive,
+    backend: KeccakBackend,
+) -> Result<Circuits, String> {
     let binary = Gf2_128Field::new();
     let native = RuntimeFp24Ext6::new();
     // ML-DSA-65 scalar SHAKE uses about 19.3M wires and 68.2M terms;

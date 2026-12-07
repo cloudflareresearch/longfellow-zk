@@ -16,6 +16,8 @@ mod circuit;
 mod shape;
 
 pub use circuit::{AttrGiven, Given, HashBytes, MdocHash};
+#[cfg(feature = "mole")]
+pub(crate) use circuit::{AttrPreimageBytes, HashIndex, MsoPreimageBytes};
 pub use shape::{AttrDerived, Derived};
 
 cfg_compiler! {

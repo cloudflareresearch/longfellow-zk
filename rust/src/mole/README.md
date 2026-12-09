@@ -89,6 +89,16 @@ with two separate Ligero proofs tied together by a MAC.
 | ECDSA P-256, v1 | 223.1 ms | 36.5 ms | 314,956 |
 
 ```sh
-# Pass ecdsa, 44, 65 or all, then the ML-DSA backend.
+# ECDSA, ML-DSA-44 and ML-DSA-65, with the permutations backend for ML-DSA
 MOLE_BENCH_REPEATS=11 cargo bench --features mole,testonly --bench mole -- all permutations
+
+# Only ECDSA
+MOLE_BENCH_REPEATS=11 cargo bench --features mole,testonly --bench mole -- ecdsa
+
+# Only ML-DSA-44, with the permutations backend
+MOLE_BENCH_REPEATS=11 cargo bench --features mole,testonly --bench mole -- ml-dsa-44 permutations
 ```
+
+The first argument selects `ecdsa`, `ml-dsa-44`, `ml-dsa-65` or `all`. The
+second selects how ML-DSA proves its Keccak hashing (`scalar`,
+`permutations`, `simd` or `all`).

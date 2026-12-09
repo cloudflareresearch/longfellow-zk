@@ -3,8 +3,8 @@
 //! MoLE presentations over ECDSA- and ML-DSA-signed credentials, with a full
 //! Anchor set (64).
 //!
-//! Usage: `mole [ecdsa|44|65|all] [scalar|permutations|simd|all]`. The
-//! Keccak backend applies to ML-DSA only. `MOLE_BENCH_REPEATS` sets the
+//! Usage: `mole [ecdsa|ml-dsa-44|ml-dsa-65|all] [scalar|permutations|simd|all]`.
+//! The Keccak backend applies to ML-DSA only. `MOLE_BENCH_REPEATS` sets the
 //! number of samples (default 3, the first is warm-up), and
 //! `MOLE_BENCH_STATS_ONLY` prints circuit sizes only.
 use longfellow_zk::{
@@ -171,16 +171,16 @@ fn main() {
             println!("mole/ecdsa: benchmark");
             for level in [44, 65] {
                 for (_, backend_name) in all_backends {
-                    println!("mole/mldsa{level}/{backend_name}: benchmark");
+                    println!("mole/ml-dsa-{level}/{backend_name}: benchmark");
                 }
             }
             return;
         }
         None | Some("all") => (true, &[44, 65]),
         Some("ecdsa") => (true, &[]),
-        Some("44") => (false, &[44]),
-        Some("65") => (false, &[65]),
-        _ => panic!("usage: mole [ecdsa|44|65|all] [scalar|permutations|simd|all]"),
+        Some("ml-dsa-44") => (false, &[44]),
+        Some("ml-dsa-65") => (false, &[65]),
+        _ => panic!("usage: mole [ecdsa|ml-dsa-44|ml-dsa-65|all] [scalar|permutations|simd|all]"),
     };
     let selected_backend = match args.next().as_deref() {
         Some("scalar") => Some(Scalar),

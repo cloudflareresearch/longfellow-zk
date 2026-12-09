@@ -846,6 +846,12 @@ to `true`. Backend selection is trusted setup: it changes the compiled relation
 and is bound into the circuit/source identifiers. Existing scalar constructors
 retain their default behavior.
 
+## MOLE presentations
+
+The `mole` feature proves MOLE endorsements over mdoc credentials signed with
+ECDSA P-256 or ML-DSA. What is proved, measurements and commands are in
+[src/mole/README.md](src/mole/README.md).
+
 ## Known limitations
 
 NEXT mdoc takes one global namespace from the requested attributes. The

@@ -1,14 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! Constants, hash formulas and the public statement, shared by the circuit,
-//! prover and verifier.
+//! Constants, hash formulas and the public statement, shared by both
+//! signature schemes.
 
 use sha2::{Digest, Sha256};
 
-use crate::{
-    mdoc::proto::hash::constants::{K_MSO_PREIMAGE_LEN, K_TIMESTAMP_DIGITS},
-    mldsa::{proto::MlDsaParams, runtime::reference::shake256_witness},
-};
+use crate::mdoc::proto::hash::constants::{K_MSO_PREIMAGE_LEN, K_TIMESTAMP_DIGITS};
 
 /// The required `docType`.
 pub const DOC_TYPE: &[u8] = b"org.example.mole.cred";
@@ -36,59 +33,21 @@ pub const RATE_MAX: u32 = (1 << RATE_BITS) - 1;
 pub const ANCHORS: usize = 64;
 pub const ANCHOR_INDEX_BITS: usize = 6;
 const _: () = assert!(ANCHORS == 1 << ANCHOR_INDEX_BITS);
-/// Length of `tr = SHAKE256(pk, 64)`.
-pub const TR_BYTES: usize = 64;
-/// Bytes per field element of an Anchor entry.
-pub const CHUNK_BYTES: usize = 16;
 
-/// Field elements per Anchor entry `pk || tr`.
-pub fn anchor_chunks<P: MlDsaParams>() -> usize {
-    (P::public_key_bytes() + TR_BYTES) / CHUNK_BYTES
-}
-const _: () = assert!(TR_BYTES % CHUNK_BYTES == 0);
-
-/// COSE_Sign1 `Sig_structure` prefix with protected header `{1: alg}`, up
-/// to the payload length.
-const COSE_PREFIX_LEN: usize = 19;
-/// Offset of the MSO map in the signed message.
-pub const MSO_OFFSET: usize = COSE_PREFIX_LEN + 7;
-
-/// Bytes before `M` in the `mu` input `tr || 0x00 || 0x00 || M`.
-pub const MU_PREFIX: usize = TR_BYTES + 2;
-pub const SHAKE256_RATE: usize = 136;
 /// Maximum length of the signed message, as in mdoc.
 pub const SIGNED_MAX: usize = K_MSO_PREIMAGE_LEN;
-/// SHAKE256 blocks for `mu`.
-pub const MU_BLOCKS: usize = (MU_PREFIX + SIGNED_MAX + 1).div_ceil(SHAKE256_RATE);
-/// Private bytes of the `mu` input after `MU_PREFIX`.
-pub const MU_WITNESS_BYTES: usize = MU_BLOCKS * SHAKE256_RATE - MU_PREFIX;
 
 /// Fixed-width `YYYY-MM-DDTHH:MM:SSZ` timestamp.
 pub const TIMESTAMP_LEN: usize = 20;
 
-/// Second byte of the COSE algorithm identifier (ML-DSA-44: -48,
-/// ML-DSA-65: -49, ML-DSA-87: -50).
-pub fn cose_alg_argument<P: MlDsaParams>() -> u8 {
-    // -1 - n is encoded as 0x38 n.
-    0x2f + ((P::K - 4) / 2) as u8
-}
-
-pub fn cose_prefix<P: MlDsaParams>() -> [u8; COSE_PREFIX_LEN] {
-    let mut out = [0u8; COSE_PREFIX_LEN];
-    out[..12].copy_from_slice(&[
-        0x84, 0x6a, b'S', b'i', b'g', b'n', b'a', b't', b'u', b'r', b'e', b'1',
-    ]);
-    out[12..].copy_from_slice(&[0x44, 0xa1, 0x01, 0x38, cose_alg_argument::<P>(), 0x40, 0x59]);
-    out
-}
-
 /// The COSE_Sign1 `Sig_structure` of an MSO, which the issuer signs.
-pub fn signed_message<P: MlDsaParams>(mso: &[u8]) -> Result<Vec<u8>, String> {
+/// `prefix` runs up to the payload length.
+pub fn signed_message(prefix: &[u8], mso: &[u8]) -> Result<Vec<u8>, String> {
     let outer = mso.len() + 5;
     if mso.len() < 256 || outer > usize::from(u16::MAX) {
         return Err("MSO length outside the two-byte length encoding".into());
     }
-    let mut out = cose_prefix::<P>().to_vec();
+    let mut out = prefix.to_vec();
     out.extend((outer as u16).to_be_bytes());
     out.extend([0xd8, 0x18, 0x59]);
     out.extend((mso.len() as u16).to_be_bytes());
@@ -100,11 +59,6 @@ pub fn signed_message<P: MlDsaParams>(mso: &[u8]) -> Result<Vec<u8>, String> {
         ));
     }
     Ok(out)
-}
-
-/// `tr = SHAKE256(pk, 64)`.
-pub fn public_key_hash(public_key: &[u8]) -> [u8; TR_BYTES] {
-    shake256_witness(public_key, TR_BYTES).0.try_into().unwrap()
 }
 
 fn domain(tag: &[u8], fields: &[&[u8]]) -> Vec<u8> {
@@ -140,7 +94,8 @@ pub fn nullifier(secret: &[u8; 32], context_hash: &[u8; 32], nf_idx: u32) -> [u8
 /// Public inputs of a proof.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Statement {
-    /// Accepted Anchor public keys, with 1..=64 distinct entries.
+    /// Accepted Anchor public keys, with 1..=64 distinct entries: ML-DSA
+    /// public keys, or uncompressed SEC1 P-256 points.
     pub anchors: Vec<Vec<u8>>,
     pub context_hash: [u8; 32],
     pub rate_limit: u32,
@@ -151,16 +106,14 @@ pub struct Statement {
 }
 
 impl Statement {
-    pub fn validate<P: MlDsaParams>(&self) -> Result<(), String> {
+    /// Checks the Anchor count, key lengths, rate limit and timestamp.
+    #[cfg(any(test, feature = "_role"))]
+    pub(crate) fn validate(&self, key_bytes: usize) -> Result<(), String> {
         if self.anchors.is_empty() || self.anchors.len() > ANCHORS {
             return Err(format!("Anchor set must hold 1 to {ANCHORS} entries"));
         }
-        if self
-            .anchors
-            .iter()
-            .any(|a| a.len() != P::public_key_bytes())
-        {
-            return Err("Anchor public key length does not match the parameter set".into());
+        if self.anchors.iter().any(|a| a.len() != key_bytes) {
+            return Err("Anchor public key length does not match the scheme".into());
         }
         for (i, a) in self.anchors.iter().enumerate() {
             if self.anchors[..i].contains(a) {
@@ -180,23 +133,11 @@ impl Statement {
         out
     }
 
-    /// Padded Anchor entries `pk || tr`.
-    pub fn anchor_entries(&self) -> Vec<Vec<u8>> {
-        self.padded_anchors()
-            .into_iter()
-            .map(|mut pk| {
-                let tr = public_key_hash(&pk);
-                pk.extend(tr);
-                pk
-            })
-            .collect()
-    }
-
     /// All public inputs and the challenge, written to the transcript before
-    /// the commitment.
-    pub fn context<P: MlDsaParams>(&self) -> Vec<u8> {
-        let mut out = b"MOLE-MLDSA-HIDDEN-v1".to_vec();
-        out.extend([P::K as u8, P::L as u8]);
+    /// the commitment. `label` names the scheme.
+    #[cfg(any(test, feature = "_role"))]
+    pub(crate) fn context(&self, label: &[u8]) -> Vec<u8> {
+        let mut out = label.to_vec();
         for a in self.padded_anchors() {
             out.extend(a);
         }

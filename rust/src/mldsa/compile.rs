@@ -47,8 +47,10 @@ pub fn compile_public<P: MlDsaParams>(keccak: BinaryKeccak) -> CompiledPublic {
 
 mod hidden;
 pub use hidden::compile_hidden;
-#[cfg(feature = "mole")]
-pub(crate) use hidden::{compile_hidden_with, MlDsaWires, MlDsaPredicate};
+#[cfg(all(feature = "mole", any(test, feature = "prover", feature = "verifier")))]
+pub(crate) use hidden::compile_hidden_with;
+#[cfg(all(feature = "mole", any(test, feature = "_role")))]
+pub(crate) use hidden::{MlDsaPredicate, MlDsaWires};
 
 pub(crate) mod circuits;
 

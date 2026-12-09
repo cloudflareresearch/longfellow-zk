@@ -38,7 +38,7 @@ _role = []
 compiler = ["dep:bumpalo", "dep:num-bigint", "dep:num-traits", "dep:rustc-hash"]
 mdoc = ["dep:zstd"]
 mldsa = ["simd"]
-# MoLE presentations over ML-DSA-signed mdoc credentials.
+# MoLE presentations over ECDSA- and ML-DSA-signed mdoc credentials.
 mole = ["mdoc", "mldsa"]
 simd = []
 testonly = ["verifier", "prover", "compiler", "v1"]
@@ -176,8 +176,8 @@ harness = false
 required-features = ["mldsa", "testonly"]
 
 [[bench]]
-name = "mole_mldsa"
-path = "benches/mole_mldsa.rs"
+name = "mole"
+path = "benches/mole.rs"
 harness = false
 required-features = ["mole", "testonly"]
 
@@ -204,8 +204,8 @@ path = "tests/hidden_mldsa.rs"
 required-features = ["mldsa", "testonly"]
 
 [[test]]
-name = "mole_mldsa"
-path = "tests/mole_mldsa.rs"
+name = "mole"
+path = "tests/mole.rs"
 required-features = ["mole", "testonly"]
 
 [[bench]]

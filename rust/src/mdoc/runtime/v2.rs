@@ -20,7 +20,7 @@ mod circuits;
 #[cfg(any(test, feature = "prover"))]
 mod document;
 #[cfg(any(test, feature = "prover", feature = "verifier", feature = "compiler"))]
-pub(in crate::mdoc) mod domains;
+pub(crate) mod domains;
 mod error;
 #[cfg(any(test, feature = "prover", feature = "verifier"))]
 mod inputs;
@@ -28,7 +28,7 @@ mod inputs;
 mod key;
 #[cfg(any(test, feature = "prover", feature = "verifier"))]
 mod link;
-mod proto;
+pub(crate) mod proto;
 #[cfg(any(test, feature = "prover", feature = "verifier"))]
 mod request;
 #[cfg(any(test, feature = "prover", feature = "verifier"))]

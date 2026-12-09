@@ -493,7 +493,7 @@ impl<'a, L: Logic> Shake256<'a, L> {
     /// Absorbs padded input block by block and returns the first `take`
     /// output bytes after each block. The caller checks the padding and picks
     /// the output of the last message block.
-    #[cfg(feature = "mole")]
+    #[cfg(all(feature = "mole", any(test, feature = "_role")))]
     pub(crate) fn assert_absorb_outputs(
         &self,
         padded: &[V8<L>],

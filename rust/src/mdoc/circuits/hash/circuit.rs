@@ -119,7 +119,7 @@ where L::F: MdocHashCompileField
     }
 
     /// Like `new`, with `required_attributes` set.
-    #[cfg(feature = "mole")]
+    #[cfg(all(feature = "mole", any(test, feature = "_role")))]
     pub(crate) fn with_required_attributes(logic: &'a L) -> Self {
         Self {
             required_attributes: true,
@@ -128,7 +128,7 @@ where L::F: MdocHashCompileField
     }
 
     /// Hashes each attribute item over two SHA-256 blocks.
-    #[cfg(feature = "mole")]
+    #[cfg(all(feature = "mole", any(test, feature = "_role")))]
     pub(crate) fn with_two_block_items(mut self) -> Self {
         self.attribute_verifier.two_block_items = true;
         self
@@ -167,7 +167,7 @@ where L::F: MdocHashCompileField
         self.logic.assert_all("assert_valid_presentation", &checks)
     }
 
-    fn assert_mso_sha256_hash(
+    pub(crate) fn assert_mso_sha256_hash(
         &self,
         given: &Given<L>,
         derived: &Derived<V32<L>>,
@@ -352,7 +352,7 @@ where L::F: MdocHashCompileField
 
     /// Check the supported Signature1 / tagged-byte-string envelope. This binds
     /// the lengths of the signed payload; it does not establish CBOR ancestry.
-    fn assert_mso_envelope(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
+    pub(crate) fn assert_mso_envelope(&self, given: &Given<L>, preimage: &[V8<L>]) -> L::Assertions {
         let outer_length = self
             .bv
             .from_fn::<16, _>(|i| preimage[K_COSE1_PREFIX_LEN + 1 - i / 8][i % 8].clone());

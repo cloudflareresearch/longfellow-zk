@@ -26,7 +26,7 @@ use crate::runtime::algebra::{
 /// Call `f` with mdoc's evaluation domains, in `link::composition`'s order:
 /// the hash field's, over the full Cantor basis of `gf2`, and the signature
 /// field's, the FFT domain of P-256's quadratic extension over `p256`.
-pub(in crate::mdoc) fn with_domains<R>(
+pub(crate) fn with_domains<R>(
     gf2: &Gf2_128Field,
     p256: &P256Field,
     f: impl FnOnce(

@@ -17,7 +17,10 @@ use crate::{
     },
 };
 /// Private wires of the issuer-hiding ML-DSA circuit.
-#[cfg_attr(not(feature = "mole"), allow(dead_code))]
+#[cfg_attr(
+    not(all(feature = "mole", any(test, feature = "_role"))),
+    allow(dead_code)
+)]
 pub(crate) struct MlDsaWires<'a, L: Logic> {
     /// `mu`, the 64-byte message hash that ML-DSA signs.
     pub mu: &'a [V8<L>],

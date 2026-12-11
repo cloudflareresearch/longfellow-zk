@@ -1,0 +1,21 @@
+.DS_Store
+
+# Default local-run output filenames for the issuance CLI and lf-presentation demo.
+claims.json
+credential-metadata.json
+credential.cbor
+client-opening.json
+client-request.json
+*.pem
+proof.bin
+public-context.json
+mole_circuit.bin
+
+target/
+out/
+.bench-cli/
+
+# Fixed test credential and its matching public key and commitment opening.
+!lf-presentation/tests/fixtures/client-opening.json
+!lf-presentation/tests/fixtures/credential.cbor
+!lf-presentation/tests/fixtures/issuer-pubkey.pem

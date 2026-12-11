@@ -1,0 +1,23 @@
+**
+!rust/
+!rust/**
+!demo/
+!demo/**
+**/.git
+
+# Build output.
+**/target/
+# Generated demo files.
+demo/.bench-cli/
+demo/out/
+**/*.pem
+**/claims.json
+**/credential-metadata.json
+**/credential.cbor
+**/client-opening.json
+**/client-request.json
+**/proof.bin
+**/public-context.json
+**/mole_circuit.bin
+
+**/.DS_Store

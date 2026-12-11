@@ -60,6 +60,8 @@ out a plan.
 
 ## Changes in this Fork
 
+The [demo](../demo/README.md) walks through credential issuance, proof creation, and verification.
+
 This fork extends the Rust implementation with a prototype
 [MOLE](https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/)
 (Moderation of Unlinkable Endorsements) application. An mdoc credential serves as

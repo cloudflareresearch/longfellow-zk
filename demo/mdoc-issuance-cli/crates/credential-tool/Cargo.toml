@@ -1,0 +1,20 @@
+[package]
+name = "credential-tool"
+version = "0.1.0"
+edition.workspace = true
+description = "lf-priv-cred-v1 issuance and verification CLI"
+publish = false
+
+[[bin]]
+name = "credential-tool"
+path = "src/main.rs"
+
+[dependencies]
+lf-credential = { path = "../../../lf-utils" }
+# Used directly (not only through lf-credential) so client-init/issue
+# can generate holder secrets and type the issuer key at the CLI layer
+# without routing through the library crate for that.
+p256 = { workspace = true, features = ["pkcs8"] }
+getrandom = { workspace = true, features = ["sys_rng"] }
+serde.workspace = true
+serde_json.workspace = true

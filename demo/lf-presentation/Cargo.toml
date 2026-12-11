@@ -1,0 +1,35 @@
+[package]
+name = "longfellow-demo"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "prove"
+path = "src/bin/prove.rs"
+
+[[bin]]
+name = "verify"
+path = "src/bin/verify.rs"
+
+[dependencies]
+# Sibling workspace crate. It provides credential parsing, PEM handling, and
+# hash framing.
+lf-credential = { path = "../lf-utils" }
+# Native MOLE prover and verifier from the repository's Rust workspace.
+mole-zk-runtime = { path = "../../rust/applications/mole_zk/runtime" }
+# workspace = true pins this to the same p256 version as lf-credential:
+# lf_credential::keys::VerifyingKey is a p256 type, and Cargo only unifies
+# same-major.minor dependency versions into one usable type across the
+# crate boundary.
+p256.workspace = true
+sha2.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+# Overwrites this crate's copies of the commitment opening. See src/client.rs.
+zeroize = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+# Only for K_MOLE_MAX_ISSUERS in tests, so they check against the real
+# circuit constant instead of a hardcoded duplicate.
+mole-zk-circuits = { path = "../../rust/applications/mole_zk/circuits" }

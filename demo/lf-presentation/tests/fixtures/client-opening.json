@@ -1,0 +1,6 @@
+{
+  "profile": "org.example.mole.cred",
+  "secret_hex": "20e4ae1a4bb11445a5931b4d8149f879d2f67dc37d60a9b55ffc89123d88e235",
+  "opening_randomness_hex": "d75941037ba19f6a90019120d0d9b9e33179c6c8006587b72ff110601c0be72a",
+  "commitment_hex": "c40f7253565d473347400b248104afab7944da3d410d490306600c94d7d0e653"
+}

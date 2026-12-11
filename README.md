@@ -18,6 +18,7 @@ It is named after the bridge outside the Google Cambridge office.
 This fork extends Longfellow's Rust implementation with a prototype implementation
 for a [MOLE (Moderation of Unlinkable Endorsements)](https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/) 
 application, including circuits, prover and verifier APIs, performance tooling and protocol-preserving verifier optimizations.
+The [demo](demo/README.md) walks through credential issuance, proof creation, and verification.
 The upstream C++ implementation is unchanged. 
 See [`rust/README.md`](rust/README.md#changes-in-this-fork) for more details.
 

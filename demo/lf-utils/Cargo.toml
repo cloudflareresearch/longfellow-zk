@@ -1,0 +1,17 @@
+[package]
+name = "lf-credential"
+version = "0.1.0"
+edition.workspace = true
+description = "lf-priv-cred-v1 credential profile: canonical CBOR, COSE_Sign1 issuer signing/verification, and hash framing"
+publish = false
+
+[dependencies]
+ciborium.workspace = true
+sha2.workspace = true
+# "pkcs8" additionally brings PKCS#8/SEC1 PEM import-export for
+# SigningKey/SecretKey (ecdsa/pem/arithmetic/std are already p256
+# defaults); no separate `sec1` dependency is needed even though this
+# crate imports and exports SEC1 "EC PRIVATE KEY" PEM, since p256
+# re-exposes that as inherent SecretKey methods.
+p256 = { workspace = true, features = ["pkcs8"] }
+getrandom = { workspace = true, features = ["sys_rng"] }
